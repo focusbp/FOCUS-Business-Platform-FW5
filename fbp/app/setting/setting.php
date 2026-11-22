@@ -204,6 +204,12 @@ class setting {
 			$setting = array();
 			$this->ffm->insert($setting);
 		}
+        $released_routing = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        if (!empty($released_routing['hosts'])) {
+            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function'] as $field) {
+                if (array_key_exists($field, $released_routing)) $setting[$field] = $released_routing[$field];
+            }
+        }
         foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'ssl', 'robots', 'not_found_class', 'not_found_function'] as $field) {
             if (array_key_exists($field, $values) && (string)$values[$field] !== (string)($setting[$field] ?? '')) {
                 ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
@@ -476,6 +482,11 @@ class setting {
         $rewrite = $ctl->db('settings', 'rewrite')->get(1) ?: [];
         $ctl->assign('rewrite_hosts', $rewrite['hosts'] ?? '');
         $ctl->assign('rewrite_csv', $rewrite['csv'] ?? '');
+        if (!empty($rewrite['hosts'])) {
+            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function'] as $field) {
+                if (array_key_exists($field, $rewrite)) $setting[$field] = $rewrite[$field];
+            }
+        }
 		$ctl->assign("setting", $setting);
 		$ctl->assign("standard_screen_responsive", fbp_normalize_standard_screen_responsive($setting["standard_screen_responsive"] ?? null));
 		$ctl->assign("dsp_disabled", fbp_normalize_dsp_disabled($setting["dsp_disabled"] ?? null));
