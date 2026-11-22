@@ -141,6 +141,16 @@
 							<td>{t key="setting.function"}</td>
 							<td><input type="text" name="rewrite_rule_function" value="{$setting.rewrite_rule_function}"></td>
 						</tr>
+                        <tr>
+                            <th>公開URLのルーティング</th>
+                            <td>公開ホスト</td>
+                            <td><textarea name="rewrite_hosts">{$rewrite_hosts|escape}</textarea><br><small>1行に1ホストを指定します。空欄の場合は無効です。</small></td>
+                        </tr>
+                        <tr>
+                            <th>旧URLの転送</th>
+                            <td>CSV</td>
+                            <td><textarea name="rewrite_csv" rows="12">{$rewrite_csv|escape}</textarea><br><small>旧パス,転送先,有効（1または0）のCSVを貼り付けます。例 /profile/,public_pages*profile,1 。転送先はこのアプリの公開ページを指定します。未登録パスは404になります。</small></td>
+                        </tr>
 						<tr>
 							<th rowspan="2">{t key="setting.not_found_page"}</th>
 							<td>Class:</td>

@@ -472,8 +472,8 @@ function cli_initial_project_setup_write_htaccess(Dirs $dir, array $data): bool 
 	if ($template === false) {
 		throw new Exception("failed to read htaccess template: " . $template_path);
 	}
-	$template = str_replace('{$class}', "login", $template);
-	$template = str_replace('{$function}', "page", $template);
+	$template = str_replace('{$class}', cli_initial_project_setup_value($data, "rewrite_rule_root", "public_pages"), $template);
+	$template = str_replace('{$function}', cli_initial_project_setup_value($data, "rewrite_rule_function", "page"), $template);
 	$template = str_replace('{$subpath}', $subpath, $template);
 	$template = str_replace('{$default_class_name}', "", $template);
 	$template = str_replace('{$ssl}', "", $template);
@@ -549,6 +549,9 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 		$setting = ["id" => 1];
 	}
 	$setting["id"] = $setting["id"] ?? 1;
+    $setting['rewrite_rule_root'] = cli_initial_project_setup_value($data, 'rewrite_rule_root', 'public_pages');
+    $setting['rewrite_rule_function'] = cli_initial_project_setup_value($data, 'rewrite_rule_function', 'page');
+
 	$setting["framework_language_code"] = $framework_language_code;
 	$setting["locale_code"] = $locale_code;
 	$setting["project_release_code"] = $project_release_code;

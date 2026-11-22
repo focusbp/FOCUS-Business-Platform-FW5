@@ -253,10 +253,6 @@ if ($_SERVER["REQUEST_METHOD"] == "GET") {
 		$function = $_POST["function"] ?? "";
 	}
 }
-if(empty($class) || empty($function)){
-	$class = "login";
-	$function = "page";
-}
 
 $request_path_for_well_known = (string) parse_url((string) ($_SERVER["REQUEST_URI"] ?? ""), PHP_URL_PATH);
 $well_known_route = "";
@@ -352,6 +348,40 @@ $ffm_setting->close();  //この後使わないのでクローズ
 if($setting["force_testmode"] == 1){
 	$testserver = true;
 }
+
+// Public paths must be resolved before an omitted class becomes login/page.
+require_once __DIR__.'/classes/rewrite/RewriteRouter.php';
+$rewrite_db = new fixed_file_manager('settings', $dir->datadir.'/rewrite/', __DIR__.'/app/rewrite/fmt/');
+$rewrite_configuration = $rewrite_db->get(1) ?: [];
+$rewrite_db->close();
+$rewrite_router = new RewriteRouter($rewrite_configuration);
+if (!empty($rewrite_configuration['hosts'])) {
+    foreach (['not_found_class', 'not_found_function'] as $rewrite_field) {
+        if (array_key_exists($rewrite_field, $rewrite_configuration)) $setting[$rewrite_field] = $rewrite_configuration[$rewrite_field];
+    }
+}
+$rewrite_base = dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/fbp/app.php')));
+$rewrite_result = $rewrite_router->resolve($_SERVER, $_POST, $rewrite_base === '/' ? '' : $rewrite_base);
+if ($rewrite_result !== null) {
+    if ($rewrite_result['status'] === 404) {
+        respond_not_found();
+    } else {
+        $rewrite_ctl = new Controller_class(null, $smarty);
+        $rewrite_ctl->set_session('setting', $setting);
+        $rewrite_target = explode('?', $rewrite_result['destination'], 2);
+        [$rewrite_class, $rewrite_function] = explode('*', $rewrite_target[0], 2);
+        $rewrite_url = $rewrite_ctl->get_APP_URL($rewrite_class, $rewrite_function);
+        if (isset($rewrite_target[1])) $rewrite_url .= '?'.$rewrite_target[1];
+        header('Location: '.$rewrite_url, true, 301);
+    }
+    exit;
+}
+if (empty($class) || empty($function)) {
+    $class = 'login';
+    $function = 'page';
+}
+$smarty->assign('class', $class);
+$smarty->assign('css_class', $class);
 
 //Viewport デフォルト
 if(empty($setting["viewport_public"])){

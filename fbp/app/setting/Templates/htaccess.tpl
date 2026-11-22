@@ -55,6 +55,13 @@ RewriteCond %{REQUEST_URI} !\.[^/]+$ [NC]  # Matches URLs without a "." (excludi
 RewriteCond %{REQUEST_URI} ^{$subpath}/(.+)$ [NC]  # Ensures there is a subpath
 RewriteRule ^(.+)$ {$subpath}/fbp/app.php?class={$default_class_name}&function=$1 [L]
 
+# Unknown dotted public paths also reach the framework router.
+RewriteCond %{REQUEST_URI} !^{$subpath}/fbp/ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}{$subpath}/fbp/$1 !-f
+RewriteRule ^(.+)$ {$subpath}/fbp/app.php?class={$default_class_name}&function=$1 [L]
+
 # All rewrite to http://domain.com/fbp/xxxx
 RewriteCond %{REQUEST_URI} !^{$subpath}/fbp/(.*)$ [NC]
 RewriteRule ^(.*)$ {$subpath}/fbp/$1 [L]

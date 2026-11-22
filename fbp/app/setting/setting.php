@@ -181,12 +181,30 @@ class setting {
 
 	private function save_setting_values(Controller $ctl, array $values, bool $filter_known_fields): array {
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
+        if (array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values)) {
+            require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
+            $routes = $ctl->db('settings', 'rewrite');
+            $current = $routes->get(1) ?: [];
+            $next = RewriteRouter::configuration(
+                (string) ($values['rewrite_hosts'] ?? $current['hosts'] ?? ''),
+                (string) ($values['rewrite_csv'] ?? $current['csv'] ?? '')
+            );
+            foreach (['not_found_class', 'not_found_function'] as $field) {
+                $next[$field] = (string) ($values[$field] ?? $current[$field] ?? '');
+            }
+            if ($next != array_intersect_key($current, $next)) {
+                ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
+                if ($current) $routes->update(array_replace($current, $next));
+                else $routes->insert(array_merge(['id' => 1], $next));
+            }
+            unset($values['rewrite_hosts'], $values['rewrite_csv']);
+        }
 		$setting = $this->ffm->get(1);
 		if ($setting == null) {
 			$setting = array();
 			$this->ffm->insert($setting);
 		}
-        foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'ssl', 'robots'] as $field) {
+        foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'ssl', 'robots', 'not_found_class', 'not_found_function'] as $field) {
             if (array_key_exists($field, $values) && (string)$values[$field] !== (string)($setting[$field] ?? '')) {
                 ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
                 break;
@@ -451,6 +469,9 @@ class setting {
 			$this->ffm->update($setting);
 		}
 
+        $rewrite = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        $ctl->assign('rewrite_hosts', $rewrite['hosts'] ?? '');
+        $ctl->assign('rewrite_csv', $rewrite['csv'] ?? '');
 		$ctl->assign("setting", $setting);
 		$ctl->assign("standard_screen_responsive", fbp_normalize_standard_screen_responsive($setting["standard_screen_responsive"] ?? null));
 		$ctl->assign("dsp_disabled", fbp_normalize_dsp_disabled($setting["dsp_disabled"] ?? null));

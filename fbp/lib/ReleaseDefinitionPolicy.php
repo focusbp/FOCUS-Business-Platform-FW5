@@ -11,7 +11,7 @@ final class ReleaseDefinitionPolicy {
     public const DATA_SETS = [
         'lang', 'email_format', 'db', 'constant_array', 'webhook_rule',
         'embed_app', 'public_assets', 'public_pages_registry', 'db_additionals',
-        'dsp', 'dashboard', 'cron', 'api_studio',
+        'dsp', 'dashboard', 'cron', 'api_studio', 'rewrite',
     ];
     public const SELECTED_FILES = ['mcp_manage' => [
         'mcp_server_config.dat', 'mcp_functions.dat', 'mcp_tools.dat', 'mcp_tool_fields.dat',
