@@ -60,7 +60,15 @@ final class RewriteRouter {
         $raw = substr($raw, strlen($prefix));
         try { $path = self::path($raw); }
         catch (InvalidArgumentException $e) { return ['status' => 404]; }
-        if ($path === '/' || str_contains($path, '*')
+        if ($path === '/') {
+            $rootClass = $this->configuration['rewrite_rule_root'] ?? '';
+            $rootFunction = $this->configuration['rewrite_rule_function'] ?? '';
+            if ($rootClass === 'public_pages' && preg_match('/^[A-Za-z][A-Za-z0-9_]*$/D', $rootFunction)) {
+                return ['status' => 200, 'class' => $rootClass, 'function' => $rootFunction];
+            }
+            return null;
+        }
+        if (str_contains($path, '*')
             || preg_match('#^/(?:fbp|app|images|classes|\.well-known)(?:/|$)#i', $path)
             || in_array($path, ['/robots.txt', '/favicon.ico'], true)) return null;
         $routes = json_decode((string) ($this->configuration['routes'] ?? '{}'), true, 512, JSON_THROW_ON_ERROR);

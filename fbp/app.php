@@ -356,7 +356,7 @@ $rewrite_configuration = $rewrite_db->get(1) ?: [];
 $rewrite_db->close();
 $rewrite_router = new RewriteRouter($rewrite_configuration);
 if (!empty($rewrite_configuration['hosts'])) {
-    foreach (['not_found_class', 'not_found_function'] as $rewrite_field) {
+    foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function'] as $rewrite_field) {
         if (array_key_exists($rewrite_field, $rewrite_configuration)) $setting[$rewrite_field] = $rewrite_configuration[$rewrite_field];
     }
 }
@@ -365,7 +365,7 @@ $rewrite_result = $rewrite_router->resolve($_SERVER, $_POST, $rewrite_base === '
 if ($rewrite_result !== null) {
     if ($rewrite_result['status'] === 404) {
         respond_not_found();
-    } else {
+    } elseif ($rewrite_result['status'] === 301) {
         $rewrite_ctl = new Controller_class(null, $smarty);
         $rewrite_ctl->set_session('setting', $setting);
         $rewrite_target = explode('?', $rewrite_result['destination'], 2);
@@ -374,7 +374,12 @@ if ($rewrite_result !== null) {
         if (isset($rewrite_target[1])) $rewrite_url .= '?'.$rewrite_target[1];
         header('Location: '.$rewrite_url, true, 301);
     }
-    exit;
+    if ($rewrite_result['status'] === 200) {
+        $class = $rewrite_result['class'];
+        $function = $rewrite_result['function'];
+    } else {
+        exit;
+    }
 }
 if (empty($class) || empty($function)) {
     $class = 'login';

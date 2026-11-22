@@ -511,6 +511,16 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 	$framework_language_code = cli_initial_project_setup_language(cli_initial_project_setup_value($data, "framework_language_code", "en"));
 	$locale_code = cli_initial_project_setup_locale(cli_initial_project_setup_value($data, "locale_code"), $framework_language_code);
 	$timezone = cli_initial_project_setup_timezone(cli_initial_project_setup_value($data, "timezone", "Asia/Tokyo"));
+    $root_class = cli_initial_project_setup_value($data, 'rewrite_rule_root', 'public_pages') ?: 'public_pages';
+    $root_function = cli_initial_project_setup_value($data, 'rewrite_rule_function', 'page') ?: 'page';
+    foreach ([$root_class, $root_function] as $route_name) {
+        if (!preg_match('/^[A-Za-z][A-Za-z0-9_]*$/D', $route_name)) {
+            throw new InvalidArgumentException('Invalid initial root route');
+        }
+    }
+    $data['rewrite_rule_root'] = $root_class;
+    $data['rewrite_rule_function'] = $root_function;
+
 
 	if (!preg_match('/^[a-zA-Z0-9@._\-!#$%&*?]+$/', $login_id)) {
 		throw new Exception("Invalid login_id format.");
@@ -583,6 +593,17 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 		$ffm_setting->update($setting);
 	}
 
+    if ($root_class === 'public_pages' && $root_function === 'page') {
+        $registry = create_db('public_pages_registry', $dir->datadir.'/public_pages_registry/',
+            $dir->appdir_fw.'/public_pages_registry/fmt/');
+        if (!$registry->select('function_name', 'page')) {
+            $registry->insert([
+                'function_name' => 'page', 'title' => 'Home', 'enabled' => 1,
+                'sort' => 0, 'show_in_admin_links' => 1, 'link_requires_params' => 0,
+                'updated_at' => time(),
+            ]);
+        }
+    }
 	$htaccess_written = cli_initial_project_setup_write_htaccess($dir, $data);
 	cli_close_all_db();
 

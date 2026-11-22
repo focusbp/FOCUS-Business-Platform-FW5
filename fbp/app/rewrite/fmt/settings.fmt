@@ -4,3 +4,5 @@ csv,1048576,T
 routes,1048576,T
 not_found_class,100,T
 not_found_function,100,T
+rewrite_rule_root,100,T
+rewrite_rule_function,100,T

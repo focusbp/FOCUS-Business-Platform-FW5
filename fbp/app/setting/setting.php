@@ -181,7 +181,7 @@ class setting {
 
 	private function save_setting_values(Controller $ctl, array $values, bool $filter_known_fields): array {
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
-        if (array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values)) {
+        if (array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values) || array_key_exists('rewrite_rule_root', $values) || array_key_exists('rewrite_rule_function', $values)) {
             require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
             $routes = $ctl->db('settings', 'rewrite');
             $current = $routes->get(1) ?: [];
@@ -189,8 +189,8 @@ class setting {
                 (string) ($values['rewrite_hosts'] ?? $current['hosts'] ?? ''),
                 (string) ($values['rewrite_csv'] ?? $current['csv'] ?? '')
             );
-            foreach (['not_found_class', 'not_found_function'] as $field) {
-                $next[$field] = (string) ($values[$field] ?? $current[$field] ?? '');
+            foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function'] as $field) {
+                $next[$field] = (string) ($values[$field] ?? $current[$field] ?? ($this->ffm->get(1)[$field] ?? ''));
             }
             if ($next != array_intersect_key($current, $next)) {
                 ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
