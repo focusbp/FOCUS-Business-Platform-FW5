@@ -284,6 +284,7 @@ class ReleaseManager {
 			'{$function}' => (string) ($this->releaseInfo["htaccess_rewrite_rule_function"] ?? "page"),
 			'{$subpath}' => (string) ($this->releaseInfo["htaccess_subpath"] ?? ""),
 			'{$default_class_name}' => (string) ($this->releaseInfo["htaccess_default_class_name"] ?? ""),
+			'{$public_routing_condition}' => 'RewriteCond %{HTTP_HOST} ^$',
 			'{$ssl}' => $ssl,
 		];
 		return str_replace(array_keys($replacements), array_values($replacements), $template);

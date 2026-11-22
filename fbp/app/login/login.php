@@ -178,6 +178,7 @@ class login {
 		$template = str_replace('{$function}', "page", $template);
 		$template = str_replace('{$subpath}',$directoryPath,$template);
 		$template = str_replace('{$default_class_name}',"",$template);
+		$template = str_replace('{$public_routing_condition}', 'RewriteCond %{HTTP_HOST} ^$', $template);
 		$template = str_replace('{$ssl}',"",$template);	
 		file_put_contents(dirname(__FILE__) . "/../../../.htaccess", $template);
 

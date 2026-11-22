@@ -55,7 +55,8 @@ RewriteCond %{REQUEST_URI} !\.[^/]+$ [NC]  # Matches URLs without a "." (excludi
 RewriteCond %{REQUEST_URI} ^{$subpath}/(.+)$ [NC]  # Ensures there is a subpath
 RewriteRule ^(.+)$ {$subpath}/fbp/app.php?class={$default_class_name}&function=$1 [L]
 
-# Unknown dotted public paths also reach the framework router.
+# Unknown dotted public paths reach the enabled public router.
+{$public_routing_condition}
 RewriteCond %{REQUEST_URI} !^{$subpath}/fbp/ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

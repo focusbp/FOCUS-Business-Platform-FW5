@@ -308,6 +308,10 @@ class setting {
 		$template = str_replace('{$function}', $setting["rewrite_rule_function"], $template);
 		$template = str_replace('{$subpath}', $directoryPath, $template);
 		$template = str_replace('{$default_class_name}', $setting["default_class_name"] ?? "", $template);
+        require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
+        $routing = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        $template = str_replace('{$public_routing_condition}', RewriteRouter::apacheCondition($routing), $template);
+
 		if ((int) ($setting["ssl"] ?? 0) === 1) {
 			$template = str_replace('{$ssl}', 'RewriteCond %{HTTPS} off' . "\n" . 'RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R]', $template);
 		} else {

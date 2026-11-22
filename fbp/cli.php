@@ -476,6 +476,7 @@ function cli_initial_project_setup_write_htaccess(Dirs $dir, array $data): bool 
 	$template = str_replace('{$function}', cli_initial_project_setup_value($data, "rewrite_rule_function", "page"), $template);
 	$template = str_replace('{$subpath}', $subpath, $template);
 	$template = str_replace('{$default_class_name}', "", $template);
+		$template = str_replace('{$public_routing_condition}', 'RewriteCond %{HTTP_HOST} ^$', $template);
 	$template = str_replace('{$ssl}', "", $template);
 
 	$target_path = rtrim($dir->basedir, "/") . "/.htaccess";

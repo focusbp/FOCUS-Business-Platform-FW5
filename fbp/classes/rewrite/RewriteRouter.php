@@ -46,6 +46,12 @@ final class RewriteRouter {
             'routes' => json_encode($routes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
     }
 
+    public static function apacheCondition(array $configuration): string {
+        $hosts = preg_split('/\s+/', trim((string) ($configuration['hosts'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+        $patterns = array_map(static fn(string $host): string => preg_quote($host, '#'), $hosts);
+        return 'RewriteCond %{HTTP_HOST} '.($patterns ? '^(?:'.implode('|', $patterns).')$ [NC]' : '^$');
+    }
+
     public function __construct(private array $configuration) {}
 
     /** Returns null for requests owned by the existing dispatcher. */
