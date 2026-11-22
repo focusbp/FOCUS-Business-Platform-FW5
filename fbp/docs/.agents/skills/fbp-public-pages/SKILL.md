@@ -1,6 +1,6 @@
 ---
 name: fbp-public-pages
-description: Build and operate public_pages with login-free entry points, secure URL parameter design, LINE-safe outbound links, and CLI-first verification. Use for public_pages and public URLs sent from LINE, webhooks, or email.
+description: Build and operate public_pages with login-free entry points, secure URL parameter design, LINE-safe outbound links, and CLI-first verification. Use for public_pages, public URL redirects, root and 404 page settings, and public URLs sent from LINE, webhooks, or email.
 ---
 
 # fbp-public-pages
@@ -9,6 +9,19 @@ description: Build and operate public_pages with login-free entry points, secure
 - `public_pages` クラスを新規作成・修正する
 - ログイン不要の公開導線（一覧/申込み/決済/完了）を実装する
 - LINE・Webhook・メール等から公開URLを発行する
+
+## 公開トップ・旧URL転送・404の設定
+
+FBPへ到達する公開URLのルート表示・旧URL転送・404は、システム設定とRewriteRouterを利用する。テスト環境で設定し、通常のプロジェクトリリースで本番へ反映でき、これらの設定作業にroot権限は不要。ドメインの初期接続やTLS等のサーバー設定は該当する環境手順を使う。
+
+- 「ルートアクセス時のリライト」にClassとFunctionを指定する。新規プロジェクトの初期値は `public_pages::page`。アプリ独自の `public_pages` がある場合は `page` メソッドの存在を確認し、既存の描画処理を利用して公開トップを表示する。
+- 「公開URLのルーティング」の公開ホスト欄に対象ホストを1行ずつ指定する。空欄の場合は無効。「旧URLの転送」欄にヘッダーなしCSVを貼り付ける。列は旧パス、アプリ相対の転送先、有効状態（1または0）。例は `/profile/,public_pages*profile,1`。記事等の必要なクエリは転送先に含める。
+- 公開ホストのGET/HEADについて旧パスを完全一致で照合し、301転送する。末尾スラッシュとパーセント符号化を正規化する。転送先は同じアプリの `public_pages*関数` に限定され、旧URLのクエリは破棄される。未知のパスは既存404処理へ渡す。
+- 「404ページ」にログイン不要・表示専用のClassとFunctionを指定する。URLを維持してHTTP 404を返す。描画関数は `set_check_login(false)` と通常の公開ページ表示を利用する。未設定の場合は標準404になる。
+- 専用DB `rewrite/settings` の1レコードに公開ホスト、CSV、照合用ルール、ルート入口、404ハンドラーを保存する。リリース対象で、本番直接更新は禁止。設定APIでは `rewrite_hosts` と `rewrite_csv` を使い、ルートと404は既存の設定キーを指定する。
+- テスト後にコードと設定データを一緒にリリースする。ルートの200、旧URLの301と対応先の公開表示、未知のパス（例 `/abc`）の404と案内、正規管理URLの認証を確認する。既存のVirtualHost個別ルールがある移行では、設定データの本番反映を確認してから、許可されたサーバー保守工程で個別ルールを撤去し、撤去後に確認する。
+
+実装と対象範囲は [RewriteRouter](../../../rewrite-router.md)、404ハンドラーは [404ページ](../../../not-found-page.md) を参照する。Webサーバーが直接処理する静的ファイルの404は、その配信経路に従う。
 
 ## workflow
 公開側の新規フォームは[標準フォーム基本形](../fbp-app-samples/references/standard-form.md)を出発点にする。部品だけでなく`public-form`・`public-field`・空エラー非表示・操作行まで一組で適用する。既存フォームは親構造も確認し、標準部品の使用だけで余白が揃うと判断しない。
