@@ -53,6 +53,7 @@
 | .datバックアップ・比較のローカル実行 | ローカルツール | 共通のスナップショット形式・機密性方針に従い、対象解決・SVN除外・各スクリプト操作をローカル側で扱う | fbp-dat-backup、local-dat-backup |
 | FFMログ復旧のローカル実行 | ローカルツール | 共通の復旧モード・競合検査に従い、アプリとtest/productionを明示したクライアントで実行する | fbp-ffm-recovery、local-ffm-recovery |
 | ローカルPlaywrightによる管理画面確認 | 条件付き | 管理画面ログインはAPI発行ワンタイムコードのみ。未対応・発行失敗では固定パスワード等へ切り替えず未検証範囲を報告。テストゲートウェイのHTTP Basic認証は別レイヤー | local-playwright、fbp-passkey |
+| DSP ServerErrorのAI事前調査 | ローカルツール | タスク投入前に読み取り専用Codexで正当な操作の誤拒否を調査。根拠とアプリ修正指示が揃えば変更・リリース許可ONで既存タスク処理へ渡す。正常拒否は非対応、判断不能・実行失敗・共通framework修正は許可OFFの調査タスク | local-server-error-autofix、scripts/docs/server-error-ai-review.md |
 | ワンタイムログインとアプリ独自アクセス制御の連携 | 条件付き／対応配置で本番検証済み | 共通認証が前提。アクセスガードがsupports_onetimecode_login()で厳密なtrueを宣言し、authorize()と既存権限・停止判定の適用を検証する。未宣言・独自認証・二段階認証／セッションガードは拒否。管理アプリ起点ログインには許可を転用しない。対応frameworkとアプリの配置が必要 | fbp-passkey、app-fwtest tests/passkey/onetimecode-access-guard.php・onetimecode-saito-guard.php |
 | 公開メール確認・カード設定の再利用 | 追加開発／サンプル | 管理者発行URL、既存／初回メールのコード確認、サーバー側の重複送信再利用、メール変更、Squareカード登録／差替え、中央640pxの標準フォーム。初回満額決済は既定無効で、依頼時に導入先の永続予約・冪等性へ接続。SMTP・Square設定と既存認可への適応が必要 | fbp-app-samples/email-card-self-service、fbp-email-confirm-dialog、fbp-square-payment、fbp-public-pages |
 | Square決済・店舗OAuth・サービス会員管理 | 条件付き | 契約・設定・対象店舗・決済実行許可が必要 | fbp-square-payment、fbp-square-oauth、fbp-service-user-management |
