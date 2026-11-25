@@ -185,14 +185,24 @@ class setting {
             require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
             $routes = $ctl->db('settings', 'rewrite');
             $current = $routes->get(1) ?: [];
+            $saved = $this->ffm->get(1) ?: [];
+            // Compare effective configurations, including defaults in older rows.
+            // Rendering the settings form must not manufacture a routing change.
+            $baseline = RewriteRouter::configuration((string) ($current['hosts'] ?? ''), (string) ($current['csv'] ?? ''));
             $next = RewriteRouter::configuration(
                 (string) ($values['rewrite_hosts'] ?? $current['hosts'] ?? ''),
                 (string) ($values['rewrite_csv'] ?? $current['csv'] ?? '')
             );
             foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function'] as $field) {
-                $next[$field] = (string) ($values[$field] ?? $current[$field] ?? ($this->ffm->get(1)[$field] ?? ''));
+                $baseline[$field] = (string) ($current[$field] ?? $saved[$field] ?? '');
+                $next[$field] = (string) ($values[$field] ?? $baseline[$field]);
             }
-            if ($next != array_intersect_key($current, $next)) {
+            $comparison = $next;
+            foreach (['hosts', 'csv'] as $field) {
+                $comparison[$field] = $this->normalize_setting_line_endings($comparison[$field]);
+                $baseline[$field] = $this->normalize_setting_line_endings($baseline[$field]);
+            }
+            if ($comparison !== $baseline) {
                 ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
                 if ($current) $routes->update(array_replace($current, $next));
                 else $routes->insert(array_merge(['id' => 1], $next));
@@ -211,9 +221,14 @@ class setting {
             }
         }
         foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'ssl', 'robots', 'not_found_class', 'not_found_function'] as $field) {
-            if (array_key_exists($field, $values) && (string)$values[$field] !== (string)($setting[$field] ?? '')) {
-                ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
-                break;
+            if (array_key_exists($field, $values)) {
+                $saved = (string) ($setting[$field] ?? '');
+                if ($this->normalize_setting_line_endings((string) $values[$field]) !== $this->normalize_setting_line_endings($saved)) {
+                    ReleaseDefinitionPolicy::assertEditable($ctl->dirs->datadir);
+                } else {
+                    // Preserve persisted values when the browser only changed LF to CRLF.
+                    $values[$field] = $saved;
+                }
             }
         }
 		$known_fields = $filter_known_fields ? $this->get_setting_field_names() : null;
@@ -292,6 +307,10 @@ class setting {
 		$ctl->set_session("setting", $setting);
 		return $setting;
 	}
+
+    private function normalize_setting_line_endings(string $value): string {
+        return str_replace(["\r\n", "\r"], "\n", $value);
+    }
 
 	function regenerate_setting_files(Controller $ctl, array $setting, ?string $htaccess_subpath = null): array {
         if (!(PHP_SAPI === 'cli' && defined('FBP_SETTING_REGENERATE_COMMAND') && FBP_SETTING_REGENERATE_COMMAND === true)) {

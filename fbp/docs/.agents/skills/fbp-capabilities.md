@@ -42,7 +42,7 @@
 | 動画ファイルの生成・制作 | 非対応 | 動画完成物の生成依頼。静止画像の制作を含めない | 運用方針（Task #5005） |
 | 静止画像の生成・編集・合成 | 条件付き | auto-taskの制作ツールとアプリのAPI実装を区別。image-effects／image-composeともAI補完可。指定範囲だけを合成し範囲外を保持、隠れた形状は推定生成として目視確認する。既存ツールで作れる画像は進める | imagegen、local-image-compose、local-image-effects、local-auto-task |
 | 新規画像処理スクリプトの作成・改修 | 開発者対応 | 既存ツールの引数・マスク・設定JSON指定は開発に含めない | local-auto-task |
-| 旧公開URLの転送・404 | 標準対応 | システム設定で公開ホストと旧パスCSVを指定。RewriteRouterがGET/HEADを301転送し、未登録パスは既存404ハンドラーへ渡す。rewrite/settingsは本番リリース対象で本番直接更新を禁止。公開トップは新規作成時public_pages/page。Webサーバーが直接配信する静的ファイルは対象外 | fbp-public-pages、docs/rewrite-router.md |
+| 旧公開URLの転送・404 | 標準対応 | システム設定で公開ホストと旧パスCSVを指定。RewriteRouterがGET/HEADを301転送し、未登録パスは既存404ハンドラーへ渡す。rewrite/settingsは本番リリース対象で本番直接更新を禁止。通常の設定保存では未変更の実効転送設定とCRLF/LFだけの差を変更扱いにせず、実変更の拒否を維持する（2026-11-25、設定保存29項目・定義保護101拒否操作で検証）。公開トップは新規作成時public_pages/page。Webサーバーが直接配信する静的ファイルは対象外 | fbp-public-pages、docs/rewrite-router.md |
 | 公開ページ・公開フォーム・埋込み | 追加開発 | 本人性・閲覧権限・URL設計を確認。管理画面の認証迂回を作らない | fbp-public-pages、fbp-embed_app |
 | 簡易電子契約（2名のPDF承認） | 追加開発／検証済みサンプル | 管理画面の標準一覧・user由来の自分情報・相手の氏名/メール・PDF1件・最終確認で登録・双方メール認証と承認・証跡ZIP。承認URL10日、公開取得3日、管理側取得。SMTPは導入先設定、検証は模擬メール | fbp-app-samples/simple-electronic-contract、fbp-standard-screen、fbp-dialog、fbp-public-pages |
 | メール送信・確認コード | 標準対応／追加開発 | テンプレート・宛先・送信許可・検証条件に従う。基本画面での標準メール初期化は開発環境のみ、本番は未登録でも定義を書き込まず表示を継続 | fbp-send_email、fbp-email-confirm-dialog |
