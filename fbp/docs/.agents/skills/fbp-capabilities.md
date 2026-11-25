@@ -15,6 +15,8 @@
 
 ## 機能一覧
 
+DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で根拠・修正指示を確認し、変更／本番許可ONの不具合タスクから通常の事前チェック・Codex実行・親処理の本番リリースへ進める。実装とDSPを照合し、正常操作に必要な主体・入口・行・項目・操作へ条件を修正する。一括無効化・本人確認撤去・無条件許可は行わない。本番ファイルの直接読取り不足だけを理由に実装を中断せず、編集元・テスト検証から承認済み配布へ引き継ぐ。正常拒否・不明・許可OFF・共通framework修正は従来の制限を維持する。根拠: local-server-error-autofix、scripts/docs/server-error-ai-review.md、scripts/lib/server_error_dsp_workflow.md（2026-11-25）。
+
 自動タスクのローカル運用は、Codexのsandbox起動引数と起動前チェックで書き込み範囲を制限する。活動統計・JSONログ解析の追加監視は廃止。実行時間はタスク別ローカルJSONで接続環境別に集計し、管理APIへ送信しない。根拠: local-auto-task、scripts/docs/task-codex-time.md、scripts/docs/auto-task-sandbox.md（2026-11-18、時間記録・移行・並行処理・native sandbox検証済み）。
 
 ローカル管理のプラン取得は `project_plan.sh` を使用する。現在プランの正本はアカウントのsftp.plan（FREE／ASSIST／BUSINESS／ORIGINAL／SAMPLE）。料金管理には申込時プラン・課金情報・変更予約を保持し、有料間の予約は適用月で照合する。2026-11-25に本番116件を移行・確定済み。SAMPLEは無料、ORIGINALは別途請求。auto-taskはcheck/execで最新プランとSkillのサービス上限をプロンプトへ渡し、現在有効な要件をAIが文脈で照合する。SAMPLEはFREE等と同じサービス上限対象。1ファイル上限500MB（設定値500MiB）、超過はOriginal・独自サーバー運用の相談案内を返して完了とする（実装完了・リリースとは区別）。ORIGINALは共通上限の対象外。根拠: local-auto-task/references/service-level.md、local-fbp-account-management、scripts/docs/project-plan.md。
