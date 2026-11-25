@@ -1,6 +1,6 @@
 # FBP対応範囲リスト
 
-最終確認: 2026-11-20。事前チェック・実装前の共通判断に使う。詳細仕様の正本は各Skillと現行実装。この表は対応範囲の索引であり、対象アプリへの実装済み・契約上の提供・設定済み・利用許可を保証しない。
+最終確認: 2026-11-25。事前チェック・実装前の共通判断に使う。詳細仕様の正本は各Skillと現行実装。この表は対応範囲の索引であり、対象アプリへの実装済み・契約上の提供・設定済み・利用許可を保証しない。
 
 ## 判定方法
 
@@ -22,6 +22,7 @@
 | 機能・依頼 | 区分 | 範囲・条件／非対応との境界 | 根拠Skill |
 | --- | --- | --- | --- |
 | 管理サーバーの独自ドメイン・HTTPS・www転送 | 条件付き／ローカル運用 | prepare_fbp_domain.pyでDNSを待たずApache設定・verify_fbp_domain.pyで確認→DNS変更依頼（要返信）・返答待ち→実行担当が最新の完了返信を確認→activate_fbp_domain_ssl.pyでDNS一致を確認しSSL取得→最終確認・完了。対話で明示した再試行は本番変更許可ON・Task版固定で実行でき、auto-taskは対話専用フラグを使用できない。新規追加の設定済みはエラー、SSL側は準備済みVirtualHost必須。暗号化パスワード・専用pipe・固定ヘルパーを使用。既存VirtualHost・.htaccessへの任意の転送追加はauto-taskで直接編集せず、固定処理で扱えなければ開発者の対話保守へ引き継ぐ。DNS変更やサイト移行全体の完了は含まない | local-fbp-domain、local-server-root-password、scripts/docs/domain-password-automation.md |
+| 独自ドメイン設定済みアカウントでの新規サンプル・デモ作成 | 事前チェックで制限 | 管理台帳のdomain設定済みなら新規デモ作成を承認せず、新しい無料アカウントでの作成依頼をコメント。プラン区分とは別。既存サイト修正・機能追加・サンプルデータ・導入前に実装済みの成果の本番リリースは対象外。台帳取得不明は再判定。2026-11-25、47テスト成功 | local-auto-task、scripts/docs/auto-task-domain-demo-policy.md |
 | 公開・独自管理画面のフォーム基本形 | 標準対応／追加開発 | standard-formサンプルで親フォーム・標準部品・エラー・右寄せ操作を一組で再利用。認証・CSRF・業務検証は各入口で実装。Standard Screenの自動CRUDは置換しない | fbp-app-samples、fbp-public-pages、fbp-original-screen、fbp-dialog |
 | DB・ノート・CRUD・検索・一覧 | 標準対応／追加開発 | 新規CRUDはStandard Screenを基本とする。排他はfixed_file_manager。リリース対象設定はテスト変更→リリースで反映 | fbp-db、fbp-standard-screen |
 | 標準画面の設定チェック | ローカルツール | standard_screen_check.shがノート設定・画面別項目順・固定選択肢・エラー／警告を返す。正常終了時はrequired_customer_messageでノート名入りの顧客提示必須のメニュー案内を返す。標準設定のみの作成・変更は依頼との照合で完了し、追加CLI・CRUD・Playwright・撮影は不要。独自処理・表示不具合・明示された操作確認は別。旧CLIコマンドは廃止 | fbp-standard-screen、fbp-cli、scripts/docs/standard-screen-check.md |
