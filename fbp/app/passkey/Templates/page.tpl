@@ -5,14 +5,10 @@
 #device-login-link{background:#1a5bc4;color:#fff;text-align:center}
 {/literal}</style></head>
 <body><main id="passkey-app" data-endpoint="{$pk.endpoint|escape}" data-csrf="{$pk.csrf|escape}" data-window="{$pk.window|escape}" data-cookie-path="{$pk.cookie_path|escape}" data-manage-url="{$pk.manage_url|escape}" data-registration-expires="{$pk.registration_expires|escape}" data-recovery="{if $pk.recovery|default:false}1{else}0{/if}" data-transfer="{if $passkey_transfer}1{else}0{/if}" data-transfer-expires="{$passkey_transfer_expires|escape}">
-<h1>{if $passkey_transfer}パスキーを登録する{elseif !$pk.logged}パスキーでログイン{elseif $pk.password_choice}ログイン方法の設定{elseif $pk.choice}パスキーの登録が必要です{elseif $pk.manage}登録済みパスキー{else}パスキーを登録する{/if}</h1>
+<h1>{if $passkey_transfer}パスキーを登録する{elseif !$pk.logged}パスキーでログイン{elseif $pk.choice}パスキーの登録が必要です{elseif $pk.manage}登録済みパスキー{else}パスキーを登録する{/if}</h1>
 <p class="muted">{$pk.app_code|escape}</p>
 <div id="message" role="status" aria-live="polite"></div>
-{if $pk.logged && $pk.password_choice}
-<section id="password-login-choice"><h2>ID/Passwordのログインを停止しますか？</h2><p>パスキーでのログインに成功しました。</p>
-<button class="primary" type="button" id="disable-password-login">停止する（安全）</button><button class="primary secondary" type="button" id="continue-password-login">併用を続ける</button>
-<p class="muted footer">停止すると、このユーザーのすべての登録先でID/Passwordと自動ログインが使えなくなります。パスキーを紛失した場合は管理者による復旧が必要です。</p></section>
-{elseif $pk.logged && $pk.choice}
+{if $pk.logged && $pk.choice}
 <section id="login-choice"><p>管理画面を利用するには、パスキーの登録が必要です。パスキーを登録してからお進みください。</p>
 <a class="link primary" href="{$pk.register_url|escape}">パスキーを登録する</a>{include file="$base_template_dir/_passkey_consultation.tpl"}</section>
 {elseif $passkey_transfer || ($pk.logged && !$pk.manage)}
@@ -33,7 +29,7 @@
 {else}
 <p>PIN・指紋・顔認証などで、管理画面にログインします。</p><button class="primary" id="login" type="button">パスキーでログイン</button>{include file="$base_template_dir/_passkey_consultation.tpl"}
 {/if}
-{if !$pk.choice && !$pk.password_choice}<p class="muted footer">登録先：{$pk.rp|escape}<br>別のドメインで利用するときは、そのサイトでも登録してください。</p>{/if}
+{if !$pk.choice}<p class="muted footer">登録先：{$pk.rp|escape}<br>別のドメインで利用するときは、そのサイトでも登録してください。</p>{/if}
 {if $pk.logged && $pk.registered && $pk.manage}<p><a class="text-link" href="{$pk.base|escape}">管理画面へ戻る</a></p>{/if}
 {if !$pk.logged && !$passkey_transfer}<p><a class="text-link" href="{$pk.login|escape}">ID・パスワードでログイン</a></p>{/if}
 <noscript><p>パスキーを利用するにはJavaScriptを有効にしてください。</p></noscript>
@@ -61,7 +57,6 @@ if(!transfer&&Number(root.dataset.registrationExpires)*1000>Date.now())confirmed
 async function confirmWithPasskey(){const{options:o}=await api('confirm_options');const c=await navigator.credentials.get({publicKey:options(o)});await api('confirm_verify',{credential:credential(c)});}
 document.querySelector('#confirm-passkey')?.addEventListener('click',()=>run(async()=>{await confirmWithPasskey();confirmedForRegistration();}));
 document.querySelector('#manage-confirm-passkey')?.addEventListener('click',()=>run(async()=>{if(!pendingKey)return;await confirmWithPasskey();await api('revoke',{id:pendingKey});location.assign(root.dataset.manageUrl);}));
-for(const[id,choice]of [['disable-password-login','disable'],['continue-password-login','continue']])document.getElementById(id)?.addEventListener('click',()=>run(async()=>{const r=await api('password_login_choice',{choice});location.assign(r.redirect);}));
 document.querySelector('#back-confirm')?.addEventListener('click',()=>{clearTimeout(confirmationTimer);confirmedUntil=0;showStep(1);});
 document.querySelector('#register')?.addEventListener('click',()=>run(async()=>{if(Date.now()>=confirmedUntil){showStep(1);throw new Error('もう一度本人確認してください。');}report('端末に表示される確認画面で承認してください。');const{options:o}=await api(recovery?'recovery_register_options':(transfer?'transfer_register_options':'register_options'));const c=await navigator.credentials.create({publicKey:options(o)});const result=await api(recovery?'recovery_register_verify':(transfer?'transfer_register_verify':'register_verify'),{credential:credential(c)});clearTimeout(confirmationTimer);showStep(3);if(result.notification==='failed')report('登録は完了しましたが、登録通知メールを送信できませんでした。',true);}));
 document.querySelector('#login')?.addEventListener('click',()=>run(async()=>{const{options:o}=await api('login_options');const c=await navigator.credentials.get({publicKey:options(o)});const r=await api('login_verify',{credential:credential(c)});location.assign(r.redirect);}));

@@ -297,32 +297,11 @@ final class PasskeyService {
             return !$this->repo->passwordLoginDisabled((int)$u['id']) && ($proof['kind']??'')==='passkey' && is_array($choice) && is_string($choice['next']??null) && ($choice['expires']??0)>=time();
         } catch (RuntimeException $e) { return false; }
     }
+    /** Compatibility for already-open choice screens: only continuing is permitted. */
     public function choosePasswordLogin(string $choice): string {
-        if (!in_array($choice,['disable','continue'],true) || !$this->passwordChoicePending()) throw new RuntimeException('もう一度パスキーでログインしてください。');
-        $u=$this->currentUser();
+        if ($choice!=='continue' || !$this->passwordChoicePending()) throw new RuntimeException('通常のログインからお試しください。');
         $next=$this->ctl->get_session('passkey_password_choice')['next'];
-        if ($choice==='disable') {
-            $identity=$this->repo->identity((int)$u['id']);
-            $identity['password_login_disabled']=1;
-            $identity['epoch']=self::encode(random_bytes(32));
-            $this->repo->identities->update($identity);
-            foreach (['password_reset_token_hash','password_reset_token_expires_at','password_reset_token_sent_at'] as $field) $u[$field]=str_ends_with($field,'hash')?'':0;
-            $this->repo->users->update($u);
-            $this->ctl->set_session('passkey_epoch',$identity['epoch']);
-            $proof=$this->ctl->get_session('passkey_confirm'); $proof['epoch']=$identity['epoch'];
-            $this->ctl->set_session('passkey_confirm',$proof);
-            $window=$this->ctl->get_windowcode(); $app=$this->ctl->get_session('appcode');
-            foreach ($_SESSION as $id=>$state) {
-                if ($id!==$window && is_array($state) && ($state['appcode']??null)===$app && (int)($state['user_id']??0)===(int)$u['id']) {
-                    foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_password_choice','passkey_device_grant','passkey_authentication_method','passkey_csrf','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $field) unset($_SESSION[$id][$field]);
-                }
-            }
-            self::cookie('remember_me','',time()-3600);
-            self::cookie('login_status','',time()-3600);
-            self::renewSession();
-        }
         $this->ctl->set_session('passkey_password_choice',null);
-        error_log('passkey: password_login_choice='.$choice.' user='.(int)$u['id']);
         return (string)$next;
     }
     public static function cookie(string $name, string $value, int $expires): bool {

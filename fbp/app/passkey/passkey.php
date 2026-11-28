@@ -33,8 +33,9 @@ class passkey {
             $registered=false;
             if ($logged) {
                 $u=$recovery?$s->recoveryUser():$s->currentUser();
-                if ($ctl->GET('view') === 'password-login' && !$s->passwordChoicePending()) {
-                    $ctl->res_redirect($ctl->get_APP_URL('base','page'));
+                if ($ctl->GET('view') === 'password-login') {
+                    $next=$s->passwordChoicePending()?$s->choosePasswordLogin('continue'):$ctl->get_APP_URL('base','page');
+                    $ctl->res_redirect($next);
                     return;
                 }
                 $identity = $s->repo->identity((int)$u['id']);
@@ -48,7 +49,7 @@ class passkey {
                     $keys[]=['id'=>$key['id'],'label'=>$s->keyLabel($u),'rp_id'=>$key['rp_id'],'current'=>$key['rp_id']===$s->config['rp_id'],'status'=>(int)$key['status'],'created_at'=>$key['created_at'],'last_used_at'=>$key['last_used_at']];
                 }
             }
-            $ctl->assign('pk', ['recovery'=>$recovery,'registration_expires'=>$logged?($recovery?$s->recoveryExpires():$s->registrationExpires()):0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'password_choice'=>$logged && $ctl->GET('view')==='password-login','app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
+            $ctl->assign('pk', ['recovery'=>$recovery,'registration_expires'=>$logged?($recovery?$s->recoveryExpires():$s->registrationExpires()):0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
             $ctl->assign('passkey_registration_label',$registration['label']??($logged?$s->keyLabel($u):$s->config['app_code']));
             $ctl->display('page.tpl');
         } catch(Throwable $e) {
@@ -97,12 +98,8 @@ class passkey {
                     ob_start(); $ctl->res(); $response=json_decode(ob_get_clean(),true);
                     if (!$ctl->get_session('login') || empty($response['location'])) throw new RuntimeException('通常のログインからお試しください。');
                     $s->rememberVerifiedPasskey($user);
-                    if (!$s->repo->passwordLoginDisabled((int)$user['id'])) {
-                        $ctl->set_session('passkey_password_choice',['expires'=>time()+300,'next'=>$response['location']]);
-                        $result=['redirect'=>$ctl->get_APP_URL('passkey','page',['view'=>'password-login'])];
-                    } else {
-                        $result=['redirect'=>$response['location']];
-                    }
+                    $ctl->set_session('passkey_password_choice',null);
+                    $result=['redirect'=>$response['location']];
                     break;
                 case 'revoke':
                     $s->manage((int)$ctl->POST('id'),$action); $result=[]; break;
