@@ -121,20 +121,42 @@ final class PasskeyService {
         if (($data['origin']??'')!==$this->config['origin'] || ($data['type']??'')!==$type || ($data['crossOrigin']??false)!==false || isset($data['topOrigin'])) throw new RuntimeException('認証を確認できませんでした。');
         return [$raw,$r,$client];
     }
-    public function registerOptions(bool $transfer=false): object {
-        $u=$transfer?$this->transferUser():$this->registrationUser(); $i=$this->repo->identity((int)$u['id']);
+    /** A reset link authorizes enrollment only; it never creates a login session. */
+    public function prepareRecovery(string $token): void {
+        if(!preg_match('/^[a-f0-9]{48}$/D',$token))throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
+        $hash=hash('sha256',$token);
+        $rows=$this->repo->users->select('password_reset_token_hash',$hash,true);
+        if(count($rows)!==1)throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
+        $u=$this->allowedUser((int)array_values($rows)[0]['id']);
+        if((int)($u['password_reset_token_expires_at']??0)<=time()||$this->repo->passwordLoginDisabled((int)$u['id']))throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
+        $i=$this->repo->identity((int)$u['id']);
+        $this->ctl->set_session('passkey_pending',null);
+        $this->ctl->set_session('passkey_recovery',['user_id'=>(int)$u['id'],'token_hash'=>$hash,'epoch'=>$i['epoch'],'rp'=>$this->config['rp_id'],'origin'=>$this->config['origin'],'expires'=>min(time()+300,(int)$u['password_reset_token_expires_at']),'new_handle'=>self::encode(random_bytes(32))]);
+    }
+    public function recoveryUser(): array {
+        $g=$this->ctl->get_session('passkey_recovery');
+        $error='登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。';
+        if(!is_array($g)||($g['expires']??0)<=time()||($g['expires']??0)>time()+300||($g['rp']??'')!==$this->config['rp_id']||($g['origin']??'')!==$this->config['origin'])throw new RuntimeException($error);
+        $u=$this->allowedUser((int)($g['user_id']??0));$i=$this->repo->identity((int)$u['id']);
+        if($this->repo->passwordLoginDisabled((int)$u['id'])||(int)($u['password_reset_token_expires_at']??0)<=time()||empty($u['password_reset_token_hash'])||!hash_equals((string)$u['password_reset_token_hash'],(string)($g['token_hash']??''))||!hash_equals($i['epoch'],(string)($g['epoch']??''))||strlen(self::decode($g['new_handle']??'',32))!==32)throw new RuntimeException($error);
+        return $u;
+    }
+    public function recoveryExpires(): int {$this->recoveryUser();return (int)$this->ctl->get_session('passkey_recovery')['expires'];}
+    public function registerOptions(bool $transfer=false,bool $recovery=false): object {
+        $u=$recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser()); $i=$this->repo->identity((int)$u['id']);
         $keys=$this->repo->active((int)$u['id'],$this->config['rp_id']);
-        if(count($keys)>=10) throw new RuntimeException('このサイトには10件まで登録できます。');
+        if(!$recovery&&count($keys)>=10) throw new RuntimeException('このサイトには10件まで登録できます。');
         $w=$this->webauthn();
         $exclude=array_map(static fn($k)=>self::decode($k['credential_id'],1023),$keys);
         $label=$this->keyLabel($u);
-        $a=$w->getCreateArgs(self::decode($i['user_handle'],32),$label,$label,120,true,true,null,$exclude);
+        $handle=$recovery?$this->ctl->get_session('passkey_recovery')['new_handle']:$i['user_handle'];
+        $a=$w->getCreateArgs(self::decode($handle,32),$label,$label,120,true,true,null,$exclude);
         $a->publicKey->pubKeyCredParams=[(object)['type'=>'public-key','alg'=>-7]];
-        $this->pending($transfer?'transfer-register':'register',$w->getChallenge()->getBinaryString(),$u);
+        $this->pending($recovery?'recovery-register':($transfer?'transfer-register':'register'),$w->getChallenge()->getBinaryString(),$u);
         return $a->publicKey;
     }
-    public function register($credential,bool $transfer=false): array {
-        $p=$this->consume($transfer?'transfer-register':'register'); $u=$transfer?$this->transferUser():$this->registrationUser(); $i=$this->repo->identity((int)$u['id']);
+    public function register($credential,bool $transfer=false,bool $recovery=false): array {
+        $p=$this->consume($recovery?'recovery-register':($transfer?'transfer-register':'register')); $u=$recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser()); $i=$this->repo->identity((int)$u['id']);
         if ($p['user_id']!==(int)$u['id'] || !hash_equals($i['user_handle'],$p['handle']) || !hash_equals($i['epoch'],$p['epoch'])) throw new RuntimeException('認証を確認できませんでした。');
         [$raw,$r,$client]=$this->response($credential,'webauthn.create');
         $w=$this->webauthn();
@@ -143,7 +165,7 @@ final class PasskeyService {
         $detail=openssl_pkey_get_details(openssl_pkey_get_public($result->credentialPublicKey));
         if (!$detail || $detail['type']!==OPENSSL_KEYTYPE_EC || ($detail['ec']['curve_name']??'')!=='prime256v1') throw new RuntimeException('この鍵の形式には対応していません。');
         $existing=$this->repo->keys->select(['rp_id','credential_id_hash'],[$this->config['rp_id'],hash('sha256',$raw)],true);
-        if ($existing || count($this->repo->active((int)$u['id'],$this->config['rp_id']))>=10) throw new RuntimeException('登録済みの鍵、または登録上限です。');
+        if ($existing || (!$recovery&&count($this->repo->active((int)$u['id'],$this->config['rp_id']))>=10)) throw new RuntimeException('登録済みの鍵、または登録上限です。');
         $transports=array_values(array_intersect(is_array($r['transports']??null)?$r['transports']:[],['usb','nfc','ble','hybrid','internal']));
         $row=['parent_id'=>$u['id'],'user_handle'=>$i['user_handle'],'rp_id'=>$this->config['rp_id'],'credential_id'=>self::encode($raw),'credential_id_hash'=>hash('sha256',$raw),'public_key'=>$result->credentialPublicKey,'algorithm'=>-7,'sign_count'=>$result->signatureCounter??0,'transports'=>json_encode($transports),'aaguid'=>bin2hex($result->AAGUID),'backup_eligible'=>(int)$result->isBackupEligible,'backup_state'=>(int)$result->isBackedUp,'label'=>$this->config['app_code'],'created_at'=>date('Y-m-d H:i:s'),'last_used_at'=>'','revoked_at'=>'','status'=>0];
         $row['label']=$this->keyLabel($u);
@@ -153,6 +175,14 @@ final class PasskeyService {
             $ticket['status']=1;$this->repo->transfers->update($ticket);
             $this->ctl->set_session('passkey_device_grant',null);
         }
+        if ($recovery) {
+            // All participants are already locked. Consume before writes; interrupted recovery fails closed.
+            $grant=$this->ctl->get_session('passkey_recovery');
+            $this->repo->users->update(['id'=>$u['id'],'password_reset_token_hash'=>'','password_reset_token_expires_at'=>0,'password_reset_token_sent_at'=>0]);
+            $this->repo->revokeAll((int)$u['id']);
+            $identity=$this->repo->identity((int)$u['id']);$identity['user_handle']=$grant['new_handle'];$this->repo->identities->update($identity);
+            $row['user_handle']=$grant['new_handle'];
+        }
         $this->repo->keys->insert($row);
         $this->ctl->set_session('passkey_registration',null);
         if ((int)($u['flg_password_change_required']??0)===1) {
@@ -160,6 +190,7 @@ final class PasskeyService {
             if (!$transfer) $this->ctl->set_session('flg_password_change_required',0);
         }
         $this->ctl->set_session('passkey_confirm',null);
+        if($recovery)self::clearAuth($this->ctl);
         return ['user_id'=>(int)$u['id'],'email'=>(string)($u['email']??''),'label'=>$row['label'],'rp'=>$row['rp_id'],'created_at'=>$row['created_at']];
     }
     public function keyLabel(array $user): string {
@@ -283,7 +314,7 @@ final class PasskeyService {
             $window=$this->ctl->get_windowcode(); $app=$this->ctl->get_session('appcode');
             foreach ($_SESSION as $id=>$state) {
                 if ($id!==$window && is_array($state) && ($state['appcode']??null)===$app && (int)($state['user_id']??0)===(int)$u['id']) {
-                    foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_pending','passkey_password_choice','passkey_device_grant','passkey_authentication_method','passkey_csrf','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $field) unset($_SESSION[$id][$field]);
+                    foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_password_choice','passkey_device_grant','passkey_authentication_method','passkey_csrf','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $field) unset($_SESSION[$id][$field]);
                 }
             }
             self::cookie('remember_me','',time()-3600);
@@ -307,7 +338,7 @@ final class PasskeyService {
         $appcode=$ctl->get_session('appcode');
         foreach ($_SESSION as $window=>$state) {
             if (is_array($state) && (($state['appcode']??null)===$appcode || $window===$ctl->get_windowcode())) {
-                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
+                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
             }
         }
         foreach (['login_id','password','remember_me','login_status'] as $name) self::cookie($name,'',time()-3600);

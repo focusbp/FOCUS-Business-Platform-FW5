@@ -20,7 +20,8 @@ class passkey {
     function page(Controller $ctl,bool $transfer=false) {
         try {
             $s=new PasskeyService($ctl);
-            $logged=!$transfer&&$ctl->GET('view')!=='login'&&(bool)$ctl->get_session('login');
+            $recovery=!$transfer&&$ctl->GET('view')==='recovery';
+            $logged=$recovery||!$transfer&&$ctl->GET('view')!=='login'&&(bool)$ctl->get_session('login');
             $registration=null;
             if($transfer&&$ctl->get_session('passkey_device_grant')) {
                 try {$registration=$s->transferRegistration();}catch(RuntimeException $e){$ctl->set_session('passkey_device_grant',null);}
@@ -31,27 +32,28 @@ class passkey {
             $keys=[];
             $registered=false;
             if ($logged) {
-                $u=$s->currentUser();
+                $u=$recovery?$s->recoveryUser():$s->currentUser();
                 if ($ctl->GET('view') === 'password-login' && !$s->passwordChoicePending()) {
                     $ctl->res_redirect($ctl->get_APP_URL('base','page'));
                     return;
                 }
                 $identity = $s->repo->identity((int)$u['id']);
-                $registered = array_filter($s->repo->active((int)$u['id'], $s->config['rp_id']),
+                $registered = !$recovery&&array_filter($s->repo->active((int)$u['id'], $s->config['rp_id']),
                     static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
                 if ($registered && $ctl->GET('view') === 'choice') {
                     $ctl->res_redirect($ctl->get_APP_URL('base', 'page'));
                     return;
                 }
-                foreach ($s->repo->owned((int)$u['id']) as $key) {
+                foreach (($recovery?[]:$s->repo->owned((int)$u['id'])) as $key) {
                     $keys[]=['id'=>$key['id'],'label'=>$s->keyLabel($u),'rp_id'=>$key['rp_id'],'current'=>$key['rp_id']===$s->config['rp_id'],'status'=>(int)$key['status'],'created_at'=>$key['created_at'],'last_used_at'=>$key['last_used_at']];
                 }
             }
-            $ctl->assign('pk', ['registration_expires'=>$logged?$s->registrationExpires():0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'password_choice'=>$logged && $ctl->GET('view')==='password-login','app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
+            $ctl->assign('pk', ['recovery'=>$recovery,'registration_expires'=>$logged?($recovery?$s->recoveryExpires():$s->registrationExpires()):0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'password_choice'=>$logged && $ctl->GET('view')==='password-login','app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
             $ctl->assign('passkey_registration_label',$registration['label']??($logged?$s->keyLabel($u):$s->config['app_code']));
             $ctl->display('page.tpl');
         } catch(Throwable $e) {
             http_response_code(403);
+            if($ctl->GET('view')==='recovery'){echo '<!doctype html><meta charset="utf-8"><p>登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。</p>';return;}
             echo '<!doctype html><meta charset="utf-8"><p>パスキー画面を開けませんでした。通常のログインから入り直してください。</p>';
         }
     }
@@ -59,7 +61,7 @@ class passkey {
         $action=(string)$ctl->POST('action');
         try {
             $s=new PasskeyService($ctl); $s->checkPost();
-            if (in_array($action,['login_options','login_verify','register_options','register_verify','confirm_options','confirm_verify','transfer_claim','transfer_register_options','transfer_register_verify'],true)) $s->throttle($action);
+            if (in_array($action,['recovery_register_options','recovery_register_verify','login_options','login_verify','register_options','register_verify','confirm_options','confirm_verify','transfer_claim','transfer_register_options','transfer_register_verify'],true)) $s->throttle($action);
             switch ($action) {
                 case 'transfer_issue':
                     $result=$s->issueTransfer();
@@ -76,6 +78,10 @@ class passkey {
                     $s->confirmPasskey(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR)); $result=[]; break;
                 case 'password_login_choice': $result=['redirect'=>$s->choosePasswordLogin((string)$ctl->POST('choice'))]; break;
                 case 'confirm': $s->confirm($ctl->POST('password')); $result=[]; break;
+                case 'recovery_register_options': $result=['options'=>$s->registerOptions(false,true)];break;
+                case 'recovery_register_verify':
+                    $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR),false,true);
+                    $result=['registered'=>true,'notification'=>$this->notifyRegistration($ctl,$registration)];break;
                 case 'register_options': $result=['options'=>$s->registerOptions()]; break;
                 case 'register_verify':
                     $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR));
@@ -112,7 +118,7 @@ class passkey {
             self::json(['ok'=>true]+$result);
         } catch(Throwable $e) {
             // Do not log credentials, clientData, signatures or raw POST bodies.
-            error_log('passkey: operation_failed action='.(in_array($action,['confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
+            error_log('passkey: operation_failed action='.(in_array($action,['recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
             $message=($e instanceof RuntimeException && !($e instanceof \lbuchs\WebAuthn\WebAuthnException))?$e->getMessage():'認証を確認できませんでした。もう一度お試しください。';
             self::json(['ok'=>false,'message'=>$message],400);
         }

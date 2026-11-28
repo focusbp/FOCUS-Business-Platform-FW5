@@ -94,3 +94,10 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 実装・設定と境界条件は[管理アプリ起点ログイン](../../../managed-master-login-design.md)、検証はapp-fwtestのtests/managed-loginを参照する。URLやログへ券を出さず、固定の許可・券領域を通常DB APIから開放しない。
 
 アクセス制御だけのapp_management_access_guardは、supports_onetimecode_login()が厳密なtrueかつauthorize()を備え、管理委譲後も既存権限が維持される検証を行った配置に限り、専用配備設定integrated_access_guard=trueでマスターログインへ明示的に連携できる。設定なし・falseは拒否する。独自login/user/passkey/password_reset、追加認証・セッションガードの拒否、発行元の通常マスター認証、再委譲禁止は維持する。
+
+## 再設定URLから直接パスキー登録する選択動作
+
+- アプリの `classes/app/password_reset/token_enrollment.php` が厳密なtrueを返す配置で有効。独自認証・ユーザーDSPとの互換性を確認してから選択する。未配置では既存の再設定動作を維持する。
+- 有効な再設定URLのGETは登録専用の5分の情報を保持してトークンなしURLへ転送するだけで、ログイン・URL消費・旧鍵失効を行わない。登録専用情報はユーザー、トークンハッシュ、epoch、RP、originと生成予定のuser_handleへ束縛する。通常の鍵管理・ログインには流用しない。リンク再表示では未完了challengeを破棄する。
+- WebAuthn作成の検証後にのみ、URL消費→旧鍵と旧セッションの失効→新鍵保存を行う。全参加FFMを先に開き、排他中にURLと本人状態を再判定する。中途失敗は安全側へ倒す。パスワードは変更せず、登録完了後は実パスキーログインを行う。パスワード停止中のURL復旧は禁止を維持。
+- app-soshikikaikakuで選択。専用検証アプリのtests/passkey/reset-enrollment-security.phpとreset-enrollment-browser.cjsで、未認証・不正証明・期限/登録先/本人状態・再使用・同時実行・既存鍵保持と失効・実ログインを検証する。

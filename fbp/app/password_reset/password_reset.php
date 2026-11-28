@@ -61,6 +61,7 @@ class password_reset {
 	}
 
 	function token_page(Controller $ctl) {
+        if($this->directEnrollment($ctl)){$this->enrollment_page($ctl);return;}
 		$token = trim((string) ($ctl->GET("token") ?? $ctl->POST("token")));
 		$data = $this->find_user_by_reset_token($token);
 		if (!is_array($data)) {
@@ -151,6 +152,7 @@ class password_reset {
 	}
 
 	function token_reset_exe(Controller $ctl) {
+        if($this->directEnrollment($ctl)){$this->enrollment_page($ctl);return;}
 		$password = (string) $ctl->POST("password");
 		$password_confirm = (string) $ctl->POST("password_confirm");
 		$token = trim((string) $ctl->POST("token"));
@@ -186,6 +188,23 @@ class password_reset {
 		$this->login_as_reset_user($ctl, $data);
 		$ctl->res_redirect($ctl->get_APP_URL("base"));
 	}
+
+	private function enrollment_page(Controller $ctl) {
+        header('Cache-Control: no-store');header('Referrer-Policy: no-referrer');
+        try {
+            $token=trim((string)($ctl->GET('token')??$ctl->POST('token')));
+            (new PasskeyService($ctl))->prepareRecovery($token);
+            $ctl->res_redirect($ctl->get_APP_URL('passkey','page',['view'=>'recovery']));
+        } catch(Throwable $e) {
+            $ctl->assign('err_token','登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
+            $ctl->display('token_enrollment_error.tpl');
+        }
+    }
+
+    private function directEnrollment(Controller $ctl): bool {
+        $file=$ctl->dirs->appdir_user.'/password_reset/token_enrollment.php';
+        return is_file($file) && (require $file) === true;
+    }
 
 	private function hash_password($password) {
 		$hash = password_hash((string) $password, PASSWORD_DEFAULT);
