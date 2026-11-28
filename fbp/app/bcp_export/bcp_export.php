@@ -122,6 +122,13 @@ class bcp_export {
 			$zip->addFromString("README_BCP_EXPORT.txt", $readme);
 			$checksums[] = hash("sha256", $readme) . "  README_BCP_EXPORT.txt";
 
+			foreach ($this->build_export_documents() as $name => $content) {
+				if (!$zip->addFromString($name, $content)) {
+					throw new Exception("Cannot add BCP export document: " . $name);
+				}
+				$checksums[] = hash("sha256", $content) . "  " . $name;
+			}
+
 			$manifest = $this->build_manifest_json($setting, $file_count, $total_size);
 			$zip->addFromString("BCP_EXPORT_MANIFEST.json", $manifest);
 			$checksums[] = hash("sha256", $manifest) . "  BCP_EXPORT_MANIFEST.json";
@@ -180,6 +187,10 @@ class bcp_export {
 
 	private function is_excluded_path(string $relative_path, string $file_path): bool {
 		$relative_path = trim(str_replace("\\", "/", $relative_path), "/");
+		// These root documents are generated below; avoid duplicate checksum entries.
+		if (in_array($relative_path, ["Agent.md", "ENVIRONMENT.txt"], true)) {
+			return true;
+		}
 		if ($relative_path === "") {
 			return true;
 		}
@@ -201,6 +212,31 @@ class bcp_export {
 		}
 
 		return false;
+	}
+
+	private function build_export_documents(): array {
+		$environment = file_get_contents(__DIR__ . "/resources/ENVIRONMENT.txt");
+		if ($environment === false || trim($environment) === "") {
+			throw new Exception("BCP environment template could not be read.");
+		}
+
+		$agent = "";
+		$agent_path = $this->project_root . "/Agent.md";
+		if (is_file($agent_path) && !is_link($agent_path)) {
+			$agent = file_get_contents($agent_path);
+			if ($agent === false) {
+				throw new Exception("Existing Agent.md could not be read.");
+			}
+		}
+		$guide = "## BCP Export 復旧ガイド\n\n"
+			. "復旧前に [実行環境・再構築ガイド](ENVIRONMENT.txt) と "
+			. "[復元手順](README_BCP_EXPORT.txt) を確認してください。\n\n"
+			. "Export 元の開発・運用自動化基盤は復旧対象に含みません。"
+			. "BCP Export 後の環境では、Auto Task は動作しない前提です。\n";
+		if (strpos($agent, $guide) === false) {
+			$agent = ($agent === "" ? "# Agent\n\n" : rtrim($agent) . "\n\n") . $guide;
+		}
+		return ["ENVIRONMENT.txt" => $environment, "Agent.md" => $agent];
 	}
 
 	private function build_manifest_json(array $setting, int $file_count, int $total_size): string {
@@ -229,6 +265,7 @@ class bcp_export {
 			"",
 			"This archive contains the application files under the directory that contains .htaccess.",
 			"It is intended for emergency migration to another server.",
+			"Read Agent.md and ENVIRONMENT.txt before restoring this application.",
 			"",
 			"Basic restore outline:",
 			"1. Prepare a PHP and Apache environment compatible with FBP.",
