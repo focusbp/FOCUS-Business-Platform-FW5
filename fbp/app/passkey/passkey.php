@@ -17,6 +17,20 @@ class passkey {
         define('PASSKEY_ADMIN_RECOVERY_COMPLETED',true);
         echo "管理者パスキーをリセットしました。現在のID／Passwordでログインし、パスキーを再登録してください。\n";
     }
+    function menu_status(Controller $ctl) {
+        try {
+            $s=new PasskeyService($ctl);$s->checkPost();$u=$s->currentUser();
+        } catch(Throwable $e) {
+            $ctl->res_redirect($ctl->get_APP_URL('login','page'));return;
+        }
+        if(in_array($ctl->get_session('passkey_authentication_method'),['onetimecode','managed_master'],true))self::json(['passkey_menu_allowed'=>true]);
+        $i=$s->repo->identity((int)$u['id']);
+        foreach($s->repo->active((int)$u['id'],$s->config['rp_id']) as $key){
+            if(hash_equals($i['user_handle'],(string)$key['user_handle']))self::json(['passkey_menu_allowed'=>true]);
+        }
+        require_once __DIR__.'/../../lib/ManagementAuthentication.php';
+        ManagementAuthentication::registrationPrompt($ctl);exit;
+    }
     function page(Controller $ctl,bool $transfer=false) {
         try {
             $s=new PasskeyService($ctl);

@@ -632,6 +632,9 @@ try{
 	
 }catch(Throwable $e){
     if ($e instanceof ManagementPasskeyRegistrationRequired && isset($ctl)) {
+        if (($_SERVER['REQUEST_METHOD']??'GET')==='POST' && ($_POST['_call_from']??'')==='appcon' && (($_POST['_restore_after_login']??'')==='1' || (($class??'')==='base' && ($function??'')==='show_left_sidemenu'))) {
+            ManagementAuthentication::registrationPrompt($ctl);exit;
+        }
         ManagementAuthentication::respond($ctl, $ctl->get_APP_URL('passkey', 'page', ['view'=>'choice']));
         exit;
     }

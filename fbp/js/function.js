@@ -5970,3 +5970,22 @@ $(document).on("click.fbpImagePreview", "a.fbp-image-preview", function (event) 
     close.focus();
     image.src = trigger.href;
 });
+
+// Check even ordinary/external left-menu links before navigating. Protected requests
+// retain their server authorization check as the authoritative fallback for old tabs.
+(function () {
+ var pending=false, replay=null;
+ document.addEventListener('click',function(e){
+  var target=e.target.closest && e.target.closest('a,button');
+  if(!target || target===replay)return;
+  var menu=target.closest('#left_menu[data-passkey-check]');
+  if(!menu || (!target.hasAttribute('href')&&!target.hasAttribute('data-class')))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(pending)return;pending=true;
+  var fd=new FormData();fd.set('class','passkey');fd.set('function','menu_status');fd.set('csrf',menu.dataset.passkeyCsrf);
+  var request=appcon(menu.dataset.passkeyCheck,fd,function(res){
+   if(res && res.passkey_menu_allowed===true && target.isConnected){replay=target;try{target.click();}finally{replay=null;}}
+  });
+  if(request && request.always)request.always(function(){pending=false;});else pending=false;
+ },true);
+})();

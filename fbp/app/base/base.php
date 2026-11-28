@@ -184,7 +184,8 @@ class base {
 		
 		$this->assign_menu($ctl);
 		
-		$ctl->reload_area("#menu", "left_menu.tpl");
+		$this->assign_passkey_menu_check($ctl);
+        $ctl->reload_area("#menu", "left_menu.tpl");
 	}
 
 	function spreadsheet_note_add(Controller $ctl) {
@@ -230,11 +231,23 @@ class base {
 		}
 	}
 	
+    private function assign_passkey_menu_check(Controller $ctl): void {
+        $ctl->assign('passkey_menu_check','');
+        if(realpath($ctl->dirs->get_class_dir('login'))!==realpath($ctl->dirs->appdir_fw.'/login'))return;
+        require_once __DIR__.'/../passkey/PasskeyService.php';
+        try{
+            $s=new PasskeyService($ctl);
+            $ctl->assign('passkey_menu_check',$ctl->get_APP_URL('passkey','menu_status'));
+            $ctl->assign('passkey_menu_csrf',$s->csrf());
+        }catch(RuntimeException $e){/* Existing server enrollment boundary still denies access. */}
+    }
+
 	function show_left_sidemenu(Controller $ctl) {
 
 		$this->assign_menu($ctl);		
 		
-		$ctl->show_sidemenu("left_menu.tpl", 300, 200, "left");
+		$this->assign_passkey_menu_check($ctl);
+        $ctl->show_sidemenu("left_menu.tpl", 300, 200, "left");
 	}
 
 	private function get_table_visibility_filter(Controller $ctl, string $table_name) {
