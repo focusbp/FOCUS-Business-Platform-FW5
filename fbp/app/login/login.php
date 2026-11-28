@@ -599,6 +599,16 @@ class login {
 			return;
 		}
 
+		if (!$codeLogin) {
+            $config = PasskeyConfig::load($ctl);
+            $registered = array_filter($repository->active((int)$user['id'], $config['rp_id']),
+                static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
+            if (!$registered) {
+                $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page', ['view'=>'choice']));
+                return;
+            }
+        }
+
 		$oauth_return_url = $this->consume_mcp_oauth_return_url($ctl);
 		if ($oauth_return_url !== "") {
 			$ctl->res_redirect($oauth_return_url);
@@ -609,15 +619,6 @@ class login {
         $supportReturn=SupportSsoLoginReturn::consume($ctl);
         if($supportReturn!==''){$ctl->res_redirect($supportReturn);return;}
 
-		if (PasskeyConfig::available($ctl) && $authentication !== 'passkey' && !$codeLogin) {
-            $config = PasskeyConfig::load($ctl);
-            $registered = array_filter($repository->active((int)$user['id'], $config['rp_id']),
-                static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
-            if (!$registered) {
-                $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page', ['view'=>'choice']));
-                return;
-            }
-        }
         $url = $ctl->get_APP_URL("base", "page");
         $ctl->res_redirect($codeLogin ? preg_replace('/^http:/', 'https:', $url) : $url);
 	}

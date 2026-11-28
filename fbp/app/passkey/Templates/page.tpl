@@ -5,7 +5,7 @@
 #device-login-link{background:#1a5bc4;color:#fff;text-align:center}
 {/literal}</style></head>
 <body><main id="passkey-app" data-endpoint="{$pk.endpoint|escape}" data-csrf="{$pk.csrf|escape}" data-window="{$pk.window|escape}" data-cookie-path="{$pk.cookie_path|escape}" data-manage-url="{$pk.manage_url|escape}" data-transfer="{if $passkey_transfer}1{else}0{/if}" data-transfer-expires="{$passkey_transfer_expires|escape}">
-<h1>{if $passkey_transfer}パスキーを登録する{elseif !$pk.logged}パスキーでログイン{elseif $pk.password_choice}ログイン方法の設定{elseif $pk.choice}パスキーへの移行のお願い{elseif $pk.manage}登録済みパスキー{else}パスキーを登録する{/if}</h1>
+<h1>{if $passkey_transfer}パスキーを登録する{elseif !$pk.logged}パスキーでログイン{elseif $pk.password_choice}ログイン方法の設定{elseif $pk.choice}パスキーの登録が必要です{elseif $pk.manage}登録済みパスキー{else}パスキーを登録する{/if}</h1>
 <p class="muted">{$pk.app_code|escape}</p>
 <div id="message" role="status" aria-live="polite"></div>
 {if $pk.logged && $pk.password_choice}
@@ -13,8 +13,8 @@
 <button class="primary" type="button" id="disable-password-login">停止する（安全）</button><button class="primary secondary" type="button" id="continue-password-login">併用を続ける</button>
 <p class="muted footer">停止すると、このユーザーのすべての登録先でID/Passwordと自動ログインが使えなくなります。パスキーを紛失した場合は管理者による復旧が必要です。</p></section>
 {elseif $pk.logged && $pk.choice}
-<section id="login-choice"><p>安全性の高いパスキーへ移行します。パスキーを登録してパスキーでログインするようにお願いします。移行期間は、このまま「管理画面に進む」で今までどおりお使い頂けます。</p>
-<a class="link primary" href="{$pk.base|escape}">管理画面に進む</a><a class="link primary" href="{$pk.register_url|escape}">パスキーを登録する</a></section>
+<section id="login-choice"><p>管理画面を利用するには、パスキーの登録が必要です。パスキーを登録してからお進みください。</p>
+<a class="link primary" href="{$pk.register_url|escape}">パスキーを登録する</a></section>
 {elseif $passkey_transfer || ($pk.logged && !$pk.manage)}
 <div id="wizard">
 <ol class="steps" aria-label="登録の手順"><li data-progress="1" aria-current="step">1 本人確認</li><li data-progress="2">2 パスキー登録</li><li data-progress="3">3 完了</li></ol>
@@ -22,7 +22,7 @@
 {if $passkey_transfer}<h2 tabindex="-1">メール確認コードで本人確認</h2><p>登録メールアドレスに届いた4桁の確認コードを入力して、次へ進んでください。</p><form id="device-code-form"><label for="device-code">確認コード</label><input id="device-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{ldelim}4{rdelim}" maxlength="4" required><button class="primary" type="submit">本人確認して次へ</button></form>{elseif $pk.password_disabled}<h2 tabindex="-1">パスキーで本人確認</h2><p>登録済みのパスキーで本人確認して、次へ進んでください。</p><button class="primary" type="button" id="confirm-passkey">パスキーで本人確認して次へ</button>
 {else}<h2 tabindex="-1">パスワードで本人確認</h2><p>現在のパスワードを入力して、次へ進んでください。</p><form id="confirm-form"><label for="password">現在のパスワード</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" type="submit">本人確認して次へ</button></form>{/if}</section>
 <section id="step-2" data-step="2" hidden><p class="step-count">ステップ 2 / 3</p><h2 tabindex="-1">端末にパスキーを保存</h2><p>下のボタンを押し、端末の画面に従ってPIN・指紋・顔認証などで承認してください。</p><p class="name">登録する名前<br><strong id="registration-label">{$passkey_registration_label|escape}</strong></p><button class="primary" type="button" id="register">パスキーを登録する</button>{if !$passkey_transfer}<button class="back" type="button" id="back-confirm">本人確認に戻る</button>{/if}</section>
-<section id="step-3" data-step="3" hidden><p class="step-count">ステップ 3 / 3</p><div class="complete-icon" aria-hidden="true">✓</div><h2 tabindex="-1">パスキーを登録しました</h2><p>次回からパスキーでログインできます。</p>{if $passkey_transfer}<a class="link primary" id="device-login-link" href="{$passkey_login_url|escape}">パスキーでログインを試す</a>{else}<button class="primary" id="logout" type="button">ログアウトしてログインを試す</button>{/if}</section>
+<section id="step-3" data-step="3" hidden><p class="step-count">ステップ 3 / 3</p><div class="complete-icon" aria-hidden="true">✓</div><h2 tabindex="-1">パスキーを登録しました</h2><p>次回からパスキーでログインできます。</p>{if $passkey_transfer}<a class="link primary" id="device-login-link" href="{$passkey_login_url|escape}">パスキーでログインを試す</a>{else}<a class="link primary" href="{$pk.base|escape}">管理画面へ進む</a><button class="primary" id="logout" type="button">ログアウトしてログインを試す</button>{/if}</section>
 </div>
 
 {elseif $pk.logged}
@@ -34,7 +34,7 @@
 <p>PIN・指紋・顔認証などで、管理画面にログインします。</p><button class="primary" id="login" type="button">パスキーでログイン</button>
 {/if}
 {if !$pk.choice && !$pk.password_choice}<p class="muted footer">登録先：{$pk.rp|escape}<br>別のドメインで利用するときは、そのサイトでも登録してください。</p>{/if}
-{if $pk.logged && $pk.manage}<p><a class="text-link" href="{$pk.base|escape}">管理画面へ戻る</a></p>{/if}
+{if $pk.logged && $pk.registered && $pk.manage}<p><a class="text-link" href="{$pk.base|escape}">管理画面へ戻る</a></p>{/if}
 {if !$pk.logged && !$passkey_transfer}<p><a class="text-link" href="{$pk.login|escape}">ID・パスワードでログイン</a></p>{/if}
 <noscript><p>パスキーを利用するにはJavaScriptを有効にしてください。</p></noscript>
 </main><script>{literal}
@@ -69,6 +69,6 @@ root.querySelectorAll('[data-action=revoke]').forEach(b=>b.addEventListener('cli
 document.querySelector('#cancel-manage')?.addEventListener('click',()=>{pendingKey=null;if(document.querySelector('#manage-password'))document.querySelector('#manage-password').value='';document.querySelector('#manage-confirm').hidden=true;document.querySelector('#key-list').hidden=false;report('');});
 document.querySelector('#manage-confirm-form')?.addEventListener('submit',e=>{e.preventDefault();run(async()=>{if(!pendingKey)return;const p=document.querySelector('#manage-password'),password=p.value;p.value='';await api('confirm',{password});await api('revoke',{id:pendingKey});location.assign(root.dataset.manageUrl);});});
 document.querySelector('#logout')?.addEventListener('click',()=>run(async()=>{const r=await api('logout');location.assign(r.redirect);}));
-if(!supported){report('このブラウザーではパスキーを利用できません。ID・パスワードでログインしてください。',true);for(const id of ['register','login','confirm-passkey','manage-confirm-passkey']){const b=document.getElementById(id);if(b)b.disabled=true;}}
+if(!supported){report('このブラウザーではパスキーを利用できません。パスキーに対応したブラウザー・端末で開き直してください。',true);for(const id of ['register','login','confirm-passkey','manage-confirm-passkey']){const b=document.getElementById(id);if(b)b.disabled=true;}}
 })();
 {/literal}</script></body></html>

@@ -631,6 +631,10 @@ try{
 	exit;
 	
 }catch(Throwable $e){
+    if ($e instanceof ManagementPasskeyRegistrationRequired && isset($ctl)) {
+        ManagementAuthentication::respond($ctl, $ctl->get_APP_URL('passkey', 'page', ['view'=>'choice']));
+        exit;
+    }
     if ($e instanceof ManagementAuthenticationRequired && isset($ctl)
         && $ctl->get_dsp_channel() === 'admin' && !$ctl->get_session('login')) {
         ManagementAuthentication::respond($ctl);
