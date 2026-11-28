@@ -33,4 +33,4 @@
 <input type="hidden" name="function" value="passkey_start">
 <input type="hidden" name="_passkey_start_csrf" value="{$passkey_start_csrf|escape}">
 <button type="button" class="ajax-link" data-form="passkey_login_form">パスキーでログイン</button>
-</form></div>{/if}
+</form>{include file="$base_template_dir/_passkey_consultation.tpl"}</div>{/if}
