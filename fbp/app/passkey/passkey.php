@@ -47,7 +47,7 @@ class passkey {
                     $keys[]=['id'=>$key['id'],'label'=>$s->keyLabel($u),'rp_id'=>$key['rp_id'],'current'=>$key['rp_id']===$s->config['rp_id'],'status'=>(int)$key['status'],'created_at'=>$key['created_at'],'last_used_at'=>$key['last_used_at']];
                 }
             }
-            $ctl->assign('pk', ['password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'password_choice'=>$logged && $ctl->GET('view')==='password-login','app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
+            $ctl->assign('pk', ['registration_expires'=>$logged?$s->registrationExpires():0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'password_choice'=>$logged && $ctl->GET('view')==='password-login','app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
             $ctl->assign('passkey_registration_label',$registration['label']??($logged?$s->keyLabel($u):$s->config['app_code']));
             $ctl->display('page.tpl');
         } catch(Throwable $e) {
@@ -100,6 +100,9 @@ class passkey {
                     break;
                 case 'revoke':
                     $s->manage((int)$ctl->POST('id'),$action); $result=[]; break;
+                case 'registration_restart':
+                    $s->currentUser(); PasskeyService::clearAuth($ctl);
+                    $result=['redirect'=>$ctl->get_APP_URL('login','page')]; break;
                 case 'logout':
                     $s->currentUser(); PasskeyService::clearAuth($ctl);
                     $result=['redirect'=>$ctl->get_APP_URL('passkey','page')]; break;
@@ -109,7 +112,7 @@ class passkey {
             self::json(['ok'=>true]+$result);
         } catch(Throwable $e) {
             // Do not log credentials, clientData, signatures or raw POST bodies.
-            error_log('passkey: operation_failed action='.(in_array($action,['confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','logout'],true)?$action:'unknown'));
+            error_log('passkey: operation_failed action='.(in_array($action,['confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
             $message=($e instanceof RuntimeException && !($e instanceof \lbuchs\WebAuthn\WebAuthnException))?$e->getMessage():'認証を確認できませんでした。もう一度お試しください。';
             self::json(['ok'=>false,'message'=>$message],400);
         }

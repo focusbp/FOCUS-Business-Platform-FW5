@@ -62,6 +62,34 @@ final class PasskeyService {
         $this->ctl->set_session('passkey_confirm',['user_id'=>(int)$u['id'],'epoch'=>$i['epoch'],'expires'=>time()+300,'kind'=>'password']);
         return $u;
     }
+    /** A password checked at login authorizes only one short-lived registration. */
+    public function rememberRegistrationLogin($password): void {
+        $this->ctl->set_session('passkey_registration', null);
+        if ($this->ctl->get_session('passkey_authentication_method') !== 'password' || !is_string($password) || $password === '') return;
+        $u=$this->currentUser();
+        if ($this->repo->passwordLoginDisabled((int)$u['id'])) return;
+        $stored=(string)$u['password'];
+        $info=password_get_info($stored);
+        if (!(($info['algo']??null) ? password_verify($password,$stored) : hash_equals($stored,$password))) return;
+        $i=$this->repo->identity((int)$u['id']);
+        $this->ctl->set_session('passkey_registration', ['user_id'=>(int)$u['id'], 'epoch'=>$i['epoch'],
+            'rp'=>$this->config['rp_id'], 'origin'=>$this->config['origin'], 'expires'=>time()+300]);
+    }
+    public function registrationExpires(): int {
+        $u=$this->currentUser();
+        $i=$this->repo->identity((int)$u['id']);
+        $grant=$this->ctl->get_session('passkey_registration');
+        if ($this->ctl->get_session('passkey_authentication_method') === 'password'
+            && !$this->repo->passwordLoginDisabled((int)$u['id']) && is_array($grant)
+            && ($grant['user_id']??null)===(int)$u['id'] && ($grant['expires']??0)>time()
+            && ($grant['expires']??0)<=time()+300 && ($grant['rp']??'')===$this->config['rp_id']
+            && ($grant['origin']??'')===$this->config['origin']
+            && hash_equals($i['epoch'], (string)($grant['epoch']??''))) return (int)$grant['expires'];
+        return 0;
+    }
+    private function registrationUser(): array {
+        return $this->registrationExpires()>0 ? $this->currentUser() : $this->confirmed();
+    }
     private function confirmed(): array {
         $u=$this->currentUser(); $c=$this->ctl->get_session('passkey_confirm');
         $i=$this->repo->identity((int)$u['id']);
@@ -94,7 +122,7 @@ final class PasskeyService {
         return [$raw,$r,$client];
     }
     public function registerOptions(bool $transfer=false): object {
-        $u=$transfer?$this->transferUser():$this->confirmed(); $i=$this->repo->identity((int)$u['id']);
+        $u=$transfer?$this->transferUser():$this->registrationUser(); $i=$this->repo->identity((int)$u['id']);
         $keys=$this->repo->active((int)$u['id'],$this->config['rp_id']);
         if(count($keys)>=10) throw new RuntimeException('このサイトには10件まで登録できます。');
         $w=$this->webauthn();
@@ -106,7 +134,7 @@ final class PasskeyService {
         return $a->publicKey;
     }
     public function register($credential,bool $transfer=false): array {
-        $p=$this->consume($transfer?'transfer-register':'register'); $u=$transfer?$this->transferUser():$this->confirmed(); $i=$this->repo->identity((int)$u['id']);
+        $p=$this->consume($transfer?'transfer-register':'register'); $u=$transfer?$this->transferUser():$this->registrationUser(); $i=$this->repo->identity((int)$u['id']);
         if ($p['user_id']!==(int)$u['id'] || !hash_equals($i['user_handle'],$p['handle']) || !hash_equals($i['epoch'],$p['epoch'])) throw new RuntimeException('認証を確認できませんでした。');
         [$raw,$r,$client]=$this->response($credential,'webauthn.create');
         $w=$this->webauthn();
@@ -126,6 +154,11 @@ final class PasskeyService {
             $this->ctl->set_session('passkey_device_grant',null);
         }
         $this->repo->keys->insert($row);
+        $this->ctl->set_session('passkey_registration',null);
+        if ((int)($u['flg_password_change_required']??0)===1) {
+            $this->repo->users->update(['id'=>$u['id'],'flg_password_change_required'=>0]);
+            if (!$transfer) $this->ctl->set_session('flg_password_change_required',0);
+        }
         $this->ctl->set_session('passkey_confirm',null);
         return ['user_id'=>(int)$u['id'],'email'=>(string)($u['email']??''),'label'=>$row['label'],'rp'=>$row['rp_id'],'created_at'=>$row['created_at']];
     }
@@ -250,7 +283,7 @@ final class PasskeyService {
             $window=$this->ctl->get_windowcode(); $app=$this->ctl->get_session('appcode');
             foreach ($_SESSION as $id=>$state) {
                 if ($id!==$window && is_array($state) && ($state['appcode']??null)===$app && (int)($state['user_id']??0)===(int)$u['id']) {
-                    foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_pending','passkey_password_choice','passkey_device_grant','passkey_authentication_method','passkey_csrf','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $field) unset($_SESSION[$id][$field]);
+                    foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_pending','passkey_password_choice','passkey_device_grant','passkey_authentication_method','passkey_csrf','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $field) unset($_SESSION[$id][$field]);
                 }
             }
             self::cookie('remember_me','',time()-3600);
@@ -274,7 +307,7 @@ final class PasskeyService {
         $appcode=$ctl->get_session('appcode');
         foreach ($_SESSION as $window=>$state) {
             if (is_array($state) && (($state['appcode']??null)===$appcode || $window===$ctl->get_windowcode())) {
-                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
+                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
             }
         }
         foreach (['login_id','password','remember_me','login_status'] as $name) self::cookie($name,'',time()-3600);

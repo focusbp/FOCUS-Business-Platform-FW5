@@ -593,18 +593,16 @@ class login {
             $this->set_remember_me_cookie($ctl, $login_id);
         }
 		
-		if ((int) ($user["flg_password_change_required"] ?? 0) === 1) {
-			$url = $ctl->get_APP_URL("password_reset", "force_page");
-            $ctl->res_redirect($codeLogin ? preg_replace('/^http:/', 'https:', $url) : $url);
-			return;
-		}
 
+        $ctl->set_session('passkey_confirm',null);
+        $ctl->set_session('passkey_registration',null);
+        if ($authentication==='password') (new PasskeyService($ctl))->rememberRegistrationLogin($password);
 		if (!$codeLogin) {
             $config = PasskeyConfig::load($ctl);
             $registered = array_filter($repository->active((int)$user['id'], $config['rp_id']),
                 static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
             if (!$registered) {
-                $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page', ['view'=>'choice']));
+                $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page'));
                 return;
             }
         }

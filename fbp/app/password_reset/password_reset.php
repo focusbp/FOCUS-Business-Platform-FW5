@@ -56,10 +56,8 @@ class password_reset {
     }
 
 	function force_page(Controller $ctl) {
-		$user_id = (int) $ctl->get_session("user_id");
-		$data = $this->ffm_user->get($user_id);
-		$ctl->assign("data", $data);
-		$ctl->display("force_page.tpl");
+        (new PasskeyService($ctl))->currentUser();
+        $ctl->res_redirect($ctl->get_APP_URL('passkey','page'));
 	}
 
 	function token_page(Controller $ctl) {
