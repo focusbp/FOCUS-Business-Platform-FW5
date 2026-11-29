@@ -67,7 +67,7 @@ class passkey {
                     $keys[]=['id'=>$key['id'],'label'=>$s->keyLabel($u),'rp_id'=>$key['rp_id'],'current'=>$key['rp_id']===$s->config['rp_id'],'status'=>(int)$key['status'],'created_at'=>$key['created_at'],'last_used_at'=>$key['last_used_at']];
                 }
             }
-            $ctl->assign('pk', ['recovery'=>$recovery,'registration_expires'=>$logged?($recovery?$s->recoveryExpires():$s->registrationExpires()):0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
+            $ctl->assign('pk', ['recovery'=>$recovery,'session_registration_allowed'=>$logged&&!$recovery&&$s->sessionRegistrationAllowed(),'registration_expires'=>$logged?($recovery?$s->recoveryExpires():$s->registrationExpires()):0,'password_disabled'=>$logged && $s->repo->passwordLoginDisabled((int)$u['id']),'app_code'=>$s->config['app_code'],'choice'=>$logged && $ctl->GET('view')==='choice','registered'=>(bool)$registered,'manage'=>$ctl->GET('view')==='manage' && (bool)$registered,'manage_url'=>$ctl->get_APP_URL('passkey','page',['view'=>'manage']),'register_url'=>$ctl->get_APP_URL('passkey','page'),'logged'=>$logged,'keys'=>$keys,'rp'=>$s->config['rp_id'],'csrf'=>$s->csrf(),'window'=>$ctl->get_windowcode(),'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),'endpoint'=>$ctl->get_APP_URL('passkey','api'),'base'=>$ctl->get_APP_URL('base','page'),'login'=>$ctl->get_APP_URL('login','page')]);
             $ctl->assign('passkey_registration_label',$registration['label']??($logged?$s->keyLabel($u):$s->config['app_code']));
             $ctl->display('page.tpl');
         } catch(Throwable $e) {
@@ -141,7 +141,7 @@ class passkey {
                     $user=$s->currentUser();$identity=$s->repo->identity((int)$user['id']);
                     $registered=array_filter($s->repo->active((int)$user['id'],$s->config['rp_id']),
                         static fn($key)=>hash_equals($identity['user_handle'],(string)$key['user_handle']));
-                    $restart=!$registered && $s->registrationExpires()===0;
+                    $restart=!$registered && !$s->sessionRegistrationAllowed() && $s->registrationExpires()===0;
                 } catch(Throwable $ignored) { $restart=true; }
             }
             if($restart)$message='ログイン状態または本人確認の有効期限が切れました。ログインし直して、パスキーを登録してください。';

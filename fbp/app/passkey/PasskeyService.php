@@ -87,7 +87,19 @@ final class PasskeyService {
             && hash_equals($i['epoch'], (string)($grant['epoch']??''))) return (int)$grant['expires'];
         return 0;
     }
+    /** An authenticated ordinary session may enroll its first key on this RP. */
+    public function sessionRegistrationAllowed(): bool {
+        $u=$this->currentUser();
+        if(!in_array($this->ctl->get_session('passkey_authentication_method'),['password','remember','passkey'],true)
+            || $this->repo->passwordLoginDisabled((int)$u['id']))return false;
+        $identity=$this->repo->identity((int)$u['id']);
+        foreach($this->repo->active((int)$u['id'],$this->config['rp_id']) as $key){
+            if(hash_equals($identity['user_handle'],(string)$key['user_handle']))return false;
+        }
+        return true;
+    }
     private function registrationUser(): array {
+        if($this->sessionRegistrationAllowed())return $this->currentUser();
         return $this->registrationExpires()>0 ? $this->currentUser() : $this->confirmed();
     }
     private function confirmed(): array {

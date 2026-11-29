@@ -1,6 +1,5 @@
 <div class="passkey-required-message">
 <p>管理画面を引き続き利用するには、このサイトで使えるパスキーの登録が必要です。</p>
-<p class="passkey-required-note">登録時に、ログインし直して本人確認が必要になる場合があります。</p>
 <p><a class="button passkey-required-register" href="{$passkey_prompt_register_url|escape}">パスキーを登録する</a></p>
 {include file="$base_template_dir/_passkey_consultation.tpl"}
 </div>
