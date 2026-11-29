@@ -1,11 +1,18 @@
 ---
 name: fbp-passkey
-description: Implement and maintain FBP administrator passkeys, password-login opt-out, API-issued one-time browser sessions for AI checks in test or production, and confirmed CLI-only emergency recovery when all administrator passkeys are lost.
+description: Implement and maintain FBP administrator passkeys, inspect passkey registration counts and rates by server, handle password-login opt-out, API-issued one-time browser sessions for AI checks, and confirmed CLI-only emergency recovery.
 ---
 
 # fbp-passkey
 
 FBP管理ユーザーのパスキー認証・パスワード認証停止・全紛失時の復旧を扱う。サービス側の独立会員認証とは区別する。環境固有の接続・同期・リリースは対象環境の手順を使う。
+
+## パスキーの登録状況を調べる
+
+- 「パスキーの登録状況を調べて」「sv007のパスキー登録率」などの依頼では、ローカル環境の `~/scripts/passkey_status.sh sv007` を実行する。複数サーバーは `~/scripts/passkey_status.sh sv005 sv007`。対象指定がない場合は会話の現在の対象を使い、対象が不明ならサーバー名だけ確認する。他環境では同等の参照専用手順を使う。
+- app別のアカウント数・登録数・登録率と最後の集計行を報告する。必要なら `--json` で結果を取得する。過去の数字を現在値として使わない。
+- アカウント数は有効user（status=0、全type）、登録数は現在のuser_handleと一致する有効鍵を全RPで1件以上持つ人数。複数鍵は1人、アプリ間は別アカウントとして扱う。率は人数÷有効アカウント数で、集計行も合計件数から算出する。特定ホストでのログイン可否とは区別する。
+- 参照のみで認証状態は変更しない。取得失敗は0件と解釈せず、成功分集計と未確認アプリを明示する。順次取得時点の参考値である。ローカル運用の詳細はscriptsの `docs/passkey-status.md` を参照する。
 
 ## 実装の位置とデータ
 
