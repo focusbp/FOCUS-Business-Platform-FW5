@@ -5970,3 +5970,28 @@ $(document).on("click.fbpImagePreview", "a.fbp-image-preview", function (event) 
     close.focus();
     image.src = trigger.href;
 });
+
+// Temporary passkey enrollment prompt: one delegated handler for every left-menu item.
+(function () {
+ var pending=false, replay=null;
+ document.addEventListener('click',function(event){
+  var target=event.target.closest && event.target.closest('a,button,[data-class][data-function]');
+  if(!target || target===replay)return;
+  var menu=target.closest('#left_menu[data-passkey-check]');
+  if(!menu || (!target.hasAttribute('href')&&!target.hasAttribute('data-class')))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(pending)return;
+  pending=true;
+  var data=new FormData();
+  data.set('class','passkey');data.set('function','menu_status');
+  data.set('csrf',menu.dataset.passkeyCsrf);data.set('_windowcode',menu.dataset.passkeyWindow);
+  var request=appcon(menu.dataset.passkeyCheck,data,function(response){
+   if(response && response.passkey_menu_allowed===true && target.isConnected){
+    replay=target;
+    try{target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,button:event.button,ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,metaKey:event.metaKey}));}
+    finally{replay=null;}
+   }
+  });
+  if(request && request.always)request.always(function(){pending=false;});else pending=false;
+ },true);
+})();

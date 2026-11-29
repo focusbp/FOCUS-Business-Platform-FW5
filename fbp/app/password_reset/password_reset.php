@@ -43,6 +43,7 @@ class password_reset {
             ];
         }
         $ctl->assign('passkey_manager', [
+            'requires_confirmation'=>!in_array($ctl->get_session('passkey_authentication_method'),['password','remember','passkey'],true),
             'keys'=>$keys, 'password_disabled'=>$service->repo->passwordLoginDisabled((int)$user['id']),
             'csrf'=>$service->csrf(), 'endpoint'=>$ctl->get_APP_URL('passkey','api'),
             'window'=>$ctl->get_windowcode(), 'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),

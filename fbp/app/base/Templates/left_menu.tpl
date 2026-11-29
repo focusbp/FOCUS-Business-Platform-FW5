@@ -1,5 +1,5 @@
 
-<div id="left_menu">
+<div id="left_menu"{if $passkey_menu_check|default:false} data-passkey-check="{$passkey_menu_check|escape}" data-passkey-csrf="{$passkey_menu_csrf|escape}" data-passkey-window="{$passkey_menu_window|escape}"{/if}>
 
 	<div style="background:white; padding:10px;">
 		

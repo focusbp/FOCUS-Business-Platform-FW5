@@ -273,8 +273,10 @@ final class PasskeyService {
         $this->ctl->set_session('passkey_confirm',null);
         return $u;
     }
-    public function manage(int $id, string $action): void {
-        $u=$this->confirmed(); $key=$this->repo->keys->get($id);
+    public function manage(int $id, string $action, bool $confirmation=false): void {
+        $ordinary=in_array($this->ctl->get_session('passkey_authentication_method'),['password','remember','passkey'],true);
+        $u=$confirmation&&$ordinary?$this->currentUser():$this->confirmed();
+        $key=$this->repo->keys->get($id);
         if (!is_array($key) || (int)($key['parent_id']??0)!==(int)$u['id']) throw new RuntimeException('操作できませんでした。');
         if ($action === 'revoke' && $this->repo->passwordLoginDisabled((int)$u['id']) && (int)$key['status'] === 0) {
             $identity = $this->repo->identity((int)$u['id']);
