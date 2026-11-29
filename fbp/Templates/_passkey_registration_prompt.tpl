@@ -10,6 +10,7 @@ html:has([data-passkey-required="1"]),body:has([data-passkey-required="1"]){over
 .multi_dialog[data-passkey-required="1"] .multi_dialog_scroll{float:none;height:auto!important;max-height:calc(100dvh - 100px)!important;overflow-y:auto;scrollbar-width:none}
 .multi_dialog[data-passkey-required="1"] .multi_dialog_scroll::-webkit-scrollbar{display:none}
 .multi_dialog[data-passkey-required="1"] .multi_dialog_contents::after{display:none}
+body:has([data-passkey-required="1"]) #sidemenu{z-index:0!important;pointer-events:none}
 body:has([data-passkey-required="1"]) #multi_dialog_modal_cover{background:rgba(90,90,90,0.3)!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
 .passkey-required-message{padding:8px;line-height:1.8}.passkey-required-message .passkey-required-note{font-size:14px;color:#596579}.passkey-required-message .passkey-required-register{display:block;float:none;text-align:center;text-decoration:none;white-space:normal;line-height:1.5;margin:18px 0}.multi_dialog[data-passkey-required="1"] .multi_dialog_header_actions{display:none!important}
 {/literal}</style>
@@ -22,7 +23,7 @@ setTimeout(function(){
  const focusable=()=>Array.from(dialog.querySelectorAll('a[href],button:not([disabled])')).filter(e=>e.getClientRects().length);
  const focus=()=>focusable()[0]?.focus();
  Array.from(document.body.children).forEach(e=>{if(!e.contains(dialog)&&e.id!=='multi_dialog_modal_cover'&&!['SCRIPT','STYLE','LINK'].includes(e.tagName))e.inert=true;});
- document.querySelectorAll('#multi_dialog .multi_dialog').forEach(e=>{if(e!==dialog)e.inert=true;});
+ document.querySelectorAll('#multi_dialog .multi_dialog,#sidemenu').forEach(e=>{if(e!==dialog)e.inert=true;});
  const cover=document.getElementById('multi_dialog_modal_cover');if(cover)cover.style.background='rgba(90,90,90,0.3)';
  dialog.addEventListener('click',e=>{if(e.target.closest('.multi_dialog_close')){e.preventDefault();e.stopImmediatePropagation();}},true);
  document.addEventListener('keydown',function(e){

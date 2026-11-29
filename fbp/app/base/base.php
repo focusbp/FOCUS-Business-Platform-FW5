@@ -185,7 +185,6 @@ class base {
 		$this->assign_menu($ctl);
 		
         $ctl->reload_area("#menu", "left_menu.tpl");
-        $this->prompt_passkey_registration($ctl);
 	}
 
 	function spreadsheet_note_add(Controller $ctl) {
