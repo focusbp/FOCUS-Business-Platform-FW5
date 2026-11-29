@@ -16,6 +16,7 @@ class login {
 
 	function __construct(Controller $ctl) {
 		$ctl->set_check_login(false);
+        $ctl->assign('passkey_start_csrf', ManagementCsrf::token($ctl->dirs->datadir));
 		$ctl->assign("passkey_url", PasskeyConfig::available($ctl) ? $ctl->get_APP_URL("passkey", "page", ["view"=>"login"]) : "");
 		$this->passkey_repository = new PasskeyRepository($ctl);
         $this->ffm_user = $this->passkey_repository->users;
