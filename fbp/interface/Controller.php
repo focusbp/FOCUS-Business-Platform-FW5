@@ -10,6 +10,7 @@ include_once "ctl/ctl_square.php";
 include_once "ctl/ctl_ui.php";
 
 interface Controller extends ctl_chat, ctl_db, ctl_files, ctl_fw, ctl_media, ctl_security, ctl_square, ctl_ui {
+	public function create_gmo_aozora(): \gmo_aozora\Client;
 	public function set_prohibit_new_db(bool $flag): void;
 	public function get_prohibit_new_db(): bool;
 	public function get_dsp_channel(): string;

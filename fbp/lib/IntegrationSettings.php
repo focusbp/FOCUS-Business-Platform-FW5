@@ -9,6 +9,10 @@ final class IntegrationSettings {
                 'smtp_secure'=>['暗号化方式（0:なし / 1:TLS / 2:SSL）',false,1],
                 'smtp_user'=>['ユーザー名',false,255], 'smtp_password'=>['パスワード',true,255], 'smtp_from'=>['送信元メール',false,255]]],
             'openai'=>['title'=>'OpenAI設定','fields'=>['chatgpt_api_key'=>['APIキー',true,255], 'chatgpt_api_url'=>['API URL',false,255], 'chatgpt_api_model'=>['モデル',false,255]]],
+            'gmo_aozora'=>['title'=>'GMOあおぞらネット銀行設定','fields'=>[
+                'gmo_aozora_client_id'=>['Client ID',false,128], 'gmo_aozora_client_secret'=>['Client Secret',true,128],
+                'gmo_aozora_auth_method'=>['クライアント認証方式',false,30], 'gmo_aozora_scope'=>['スコープ',false,256],
+                'gmo_aozora_sunabar_access_token'=>['sunabarアクセストークン（法人）',true,128]]],
             'line'=>['title'=>'LINE Bot設定','fields'=>['line_channel_secret'=>['チャネルシークレット',true,50], 'line_accesstoken'=>['アクセストークン',true,255]]],
             'square'=>['title'=>'Square設定','fields'=>['square_application_id'=>['Application ID',false,100], 'square_access_token'=>['アクセストークン',true,100], 'square_location_id'=>['Location ID',false,100], 'square_application_secret'=>['Application Secret（必要な場合）',true,150], 'currency'=>['通貨',false,255]]],
             'google'=>['title'=>'Google設定','fields'=>['api_key_map'=>['APIキー',true,255]]],
@@ -38,6 +42,12 @@ final class IntegrationSettings {
             if($service!=='external_keys'&&in_array($key,['smtp_port','smtp_secure'],true)&&($op['op']==='set')&&($op['value']??'')!==''&&!ctype_digit($op['value']))throw new DomainException('数値項目を確認してください。');
             // Connection destinations are a scope boundary, not a credential test.
             if($service==='openai'&&$key==='chatgpt_api_url'&&$op['op']==='set'&&!in_array($op['value']??'',['','https://api.openai.com/v1/chat/completions',(string)($displayFields[$key]['value']??'')],true))throw new DomainException('この接続先の変更は運用者にご依頼ください。');
+        }
+        if ($service === 'gmo_aozora') {
+            require_once __DIR__.'/gmo_aozora/Configuration.php';
+            $values=[];
+            foreach ($changes as $key=>$op) $values[$key]=$op['op']==='delete'?'':$op['value'];
+            \gmo_aozora\Configuration::validate($values);
         }
     }
     private static function stores(Controller $ctl): array {

@@ -34,6 +34,7 @@ final class ManagementCsrf {
     public static function isManagement(Controller $ctl, string $class, string $function): bool {
         // Standard logout is hosted by the otherwise public login class.
         if (strtolower($class) === 'login' && strtolower($function) === 'logout') return true;
+        if (strtolower($class) === 'gmo_aozora' && in_array(strtolower($function), ['start', 'connection_test', 'disconnect'], true)) return true;
         return $ctl->get_dsp_channel() === 'admin' && $ctl->get_check_login();
     }
 

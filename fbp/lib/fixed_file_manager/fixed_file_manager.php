@@ -3130,6 +3130,7 @@ class fixed_file_manager implements FFM {
 	}
 
 	private function snapshot_dat_file(string $operation): array {
+		if (basename(rtrim($this->datadir, "/")) === "gmo_aozora") return ["created" => false, "reason" => "bank_credentials"];
 		if (basename(rtrim($this->datadir, "/")) === "project_integration") {
 			return ["created" => false, "reason" => "transient_settings_payload"];
 		}
@@ -3280,12 +3281,15 @@ class fixed_file_manager implements FFM {
 			}
 		}
 		if ($this->filename === "setting" && basename(rtrim($this->datadir, "/")) === "setting") {
-			foreach (["smtp_password","receive_password","chatgpt_api_key","line_accesstoken","line_channel_secret","square_access_token","square_application_secret","api_key_map","vimeo_access_token","vimeo_client_secret","secret","iv","api_key","api_secret","release_api_key","release_api_secret"] as $field) {
+			foreach (["gmo_aozora_client_secret","gmo_aozora_sunabar_access_token","smtp_password","receive_password","chatgpt_api_key","line_accesstoken","line_channel_secret","square_access_token","square_application_secret","api_key_map","vimeo_access_token","vimeo_client_secret","secret","iv","api_key","api_secret","release_api_key","release_api_secret"] as $field) {
 				if (array_key_exists($field, $row)) $row[$field] = "[masked]";
 			}
 		}
 		if ($this->filename === "external_keys" && basename(rtrim($this->datadir, "/")) === "external_keys") {
 			if (array_key_exists("value", $row)) $row["value"] = "[masked]";
+		}
+		if (basename(rtrim($this->datadir, "/")) === "gmo_aozora") {
+			foreach (["access_token", "refresh_token", "config_hash", "response"] as $field) if (array_key_exists($field, $row)) $row[$field] = "[masked]";
 		}
 		return $row;
 	}

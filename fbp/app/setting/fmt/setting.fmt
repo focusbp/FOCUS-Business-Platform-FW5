@@ -83,3 +83,8 @@ receive_user,255,T
 receive_password,255,T
 receive_folder,255,T
 receive_state,65535,T
+gmo_aozora_client_id,128,T
+gmo_aozora_client_secret,128,T
+gmo_aozora_auth_method,30,T
+gmo_aozora_scope,256,T
+gmo_aozora_sunabar_access_token,128,T

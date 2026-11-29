@@ -13,6 +13,7 @@
 				<li><a href="#setting-tab-openai">{t key="setting.tab.openai"}</a></li>
 				<li><a href="#setting-tab-integrations">{t key="setting.tab.line_bot"}</a></li>
 				<li><a href="#setting-tab-payment">{t key="setting.tab.square"}</a></li>
+				<li><a href="#setting-tab-gmo-aozora">{t key="setting.gmo.title"}</a></li>
 				<li><a href="#setting-tab-google">{t key="setting.tab.google"}</a></li>
 				<li><a href="#setting-tab-mcp-server">{t key="setting.tab.mcp_server"}</a></li>
 				<li><a href="#setting-tab-vimeo">{t key="setting.tab.vimeo"}</a></li>
@@ -381,6 +382,30 @@
 					</table>
 					<div class="setting_tab_actions">
 						<button type="button" class="ajax-link lang" data-class="setting" data-function="openai_connection_test" data-form="setting_form">{t key="setting.openai_connection_test"}</button>
+					</div>
+				</div>
+			</div>
+
+			<div id="setting-tab-gmo-aozora" class="setting_tab_panel">
+				<div class="setting_tab_inner">
+					<p><a href="https://gmo-aozora.com/business/api-cooperation/api-application.html" target="_blank" rel="noopener noreferrer">{t key="setting.gmo.application"}</a> / <a href="https://gmo-aozora.com/business/api-cooperation/" target="_blank" rel="noopener noreferrer">{t key="setting.gmo.explanation"}</a></p>
+					<p>{if $gmo_aozora_status.environment == 'sunabar'}{t key="setting.gmo.sunabar_help"}{else}{t key="setting.gmo.production_help"}{/if}</p>
+					<table class="setting_detail_table">
+						<tr><th>{t key="setting.gmo.status"}</th><td>{$gmo_aozora_status.environment|escape}</td><td>{if $gmo_aozora_status.connected}{t key="common.configured"}{else}{t key="setting.receive.unconfigured"}{/if}</td></tr>
+						<tr><th rowspan="4">{t key="setting.gmo.production"}</th><td>Client ID</td><td>{fields_form_original name="gmo_aozora_client_id" type="text" value=$setting.gmo_aozora_client_id|default:'' item_margin_top="0"}</td></tr>
+						<tr><td>Client Secret</td><td><input type="password" name="gmo_aozora_client_secret" value="" maxlength="128" placeholder="{$masked_setting.gmo_aozora_client_secret|default:''|escape}" autocomplete="new-password"></td></tr>
+						<tr><td>{t key="setting.gmo.auth_method"}</td><td>{html_options name="gmo_aozora_auth_method" options=$gmo_aozora_auth_methods selected=$setting.gmo_aozora_auth_method|default:'client_secret_basic'}</td></tr>
+						<tr><td>{t key="setting.gmo.scope"}</td><td>{fields_form_original name="gmo_aozora_scope" type="text" value=$setting.gmo_aozora_scope|default:'private:account private:transfer' item_margin_top="0"}<br><small>{t key="setting.gmo.scope_help"}</small></td></tr>
+						<tr><th>OAuth</th><td>{t key="setting.gmo.redirect_uri"}</td><td>{$gmo_aozora_redirect_uri|escape}<br><small>{t key="setting.gmo.redirect_help"}</small></td></tr>
+						<tr><th>sunabar</th><td>{t key="setting.gmo.sunabar_token"}</td><td><input type="password" name="gmo_aozora_sunabar_access_token" value="" maxlength="128" placeholder="{$masked_setting.gmo_aozora_sunabar_access_token|default:''|escape}" autocomplete="new-password"><br><small>{t key="setting.gmo.token_help"}</small></td></tr>
+					</table>
+					<p>{t key="setting.gmo.save_first"}</p>
+					<div class="setting_tab_actions">
+						<button type="button" class="ajax-link" data-class="gmo_aozora" data-function="connection_test">{t key="setting.gmo.test"}</button>
+						{if $gmo_aozora_status.environment == 'production'}
+						<button type="button" class="ajax-link" data-class="gmo_aozora" data-function="start">{t key="setting.gmo.connect"}</button>
+						<button type="button" class="ajax-link" data-class="gmo_aozora" data-function="disconnect">{t key="setting.gmo.disconnect"}</button>
+						{/if}
 					</div>
 				</div>
 			</div>

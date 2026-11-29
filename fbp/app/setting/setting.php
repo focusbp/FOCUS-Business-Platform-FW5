@@ -15,6 +15,8 @@ class setting {
 	private $ctl;
 	private $ffm;
 	private $sensitive_keys = [
+		"gmo_aozora_client_secret",
+		"gmo_aozora_sunabar_access_token",
 		"api_key",
 		"api_secret",
 		"api_key_map",
@@ -180,6 +182,8 @@ class setting {
 	}
 
 	private function save_setting_values(Controller $ctl, array $values, bool $filter_known_fields): array {
+		require_once __DIR__.'/../../lib/gmo_aozora/Configuration.php';
+		$values = \gmo_aozora\Configuration::validate($values);
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
         if (array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values) || array_key_exists('rewrite_rule_root', $values) || array_key_exists('rewrite_rule_function', $values)) {
             require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
@@ -511,6 +515,10 @@ class setting {
 		$ctl->assign("dsp_disabled", fbp_normalize_dsp_disabled($setting["dsp_disabled"] ?? null));
         $ctl->assign("spreadsheet_note_add_disabled", in_array($setting["spreadsheet_note_add_disabled"] ?? null, [1, "1"], true) ? 1 : 0);
 		$ctl->assign("masked_setting", $this->mask_sensitive_setting($setting));
+		$bank = $ctl->create_gmo_aozora();
+		$ctl->assign('gmo_aozora_status', $bank->connection_status());
+		$ctl->assign('gmo_aozora_redirect_uri', $bank->get_redirect_uri());
+		$ctl->assign('gmo_aozora_auth_methods', ['client_secret_basic' => 'client_secret_basic', 'client_secret_post' => 'client_secret_post']);
 		$ctl->assign("line_webhook_url", $ctl->get_APP_URL("webhook_line", "receive"));
 		$ctl->assign("mcp_server_info", $this->get_mcp_server_info($ctl));
 		$ctl->assign("mcp_servers_info", $this->get_mcp_servers_info($ctl));

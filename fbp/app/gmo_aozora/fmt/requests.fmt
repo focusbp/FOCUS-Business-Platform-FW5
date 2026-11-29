@@ -1,0 +1,8 @@
+id,24,N
+request_key,128,T
+config_hash,64,T
+payload_hash,64,T
+state,16,T
+created_at,24,N
+apply_no,16,T
+response,65535,T

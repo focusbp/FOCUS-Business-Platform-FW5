@@ -3044,6 +3044,12 @@ class Controller_class implements Controller {
 		$this->add_css_public[] = $class;
 	}
 
+	/** Corporate banking: sunabar on test servers, OAuth in production. */
+	function create_gmo_aozora(): \gmo_aozora\Client {
+		require_once __DIR__ . '/gmo_aozora/Client.php';
+		return new \gmo_aozora\Client($this);
+	}
+
 	function testserver() {
 		return $this->get_session("testserver");
 	}
