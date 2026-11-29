@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/PasskeyService.php';
+require_once __DIR__.'/../../lib/ManagementCsrf.php';
 class passkey {
     function __construct(Controller $ctl) {
         $ctl->set_check_login(false);
@@ -32,6 +33,9 @@ class passkey {
         ManagementAuthentication::registrationPrompt($ctl);exit;
     }
     function page(Controller $ctl,bool $transfer=false) {
+        $ctl->assign('passkey_restart_url',$ctl->get_APP_URL('login','registration_start'));
+        $ctl->assign('passkey_restart_csrf',ManagementCsrf::token($ctl->dirs->datadir));
+        $ctl->assign('passkey_restart_window',$ctl->get_windowcode());
         try {
             $s=new PasskeyService($ctl);
             $recovery=!$transfer&&$ctl->GET('view')==='recovery';
@@ -69,7 +73,7 @@ class passkey {
         } catch(Throwable $e) {
             http_response_code(403);
             if($ctl->GET('view')==='recovery'){echo '<!doctype html><meta charset="utf-8"><p>登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。</p>';return;}
-            echo '<!doctype html><meta charset="utf-8"><p>パスキー画面を開けませんでした。通常のログインから入り直してください。</p>';
+            $ctl->display(__DIR__.'/../../Templates/_passkey_registration_restart.tpl');
         }
     }
     function api(Controller $ctl) {
@@ -131,7 +135,17 @@ class passkey {
             // Do not log credentials, clientData, signatures or raw POST bodies.
             error_log('passkey: operation_failed action='.(in_array($action,['recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
             $message=($e instanceof RuntimeException && !($e instanceof \lbuchs\WebAuthn\WebAuthnException))?$e->getMessage():'認証を確認できませんでした。もう一度お試しください。';
-            self::json(['ok'=>false,'message'=>$message],400);
+            $restart=false;
+            if(in_array($action,['register_options','register_verify','registration_restart'],true) && isset($s)) {
+                try {
+                    $user=$s->currentUser();$identity=$s->repo->identity((int)$user['id']);
+                    $registered=array_filter($s->repo->active((int)$user['id'],$s->config['rp_id']),
+                        static fn($key)=>hash_equals($identity['user_handle'],(string)$key['user_handle']));
+                    $restart=!$registered && $s->registrationExpires()===0;
+                } catch(Throwable $ignored) { $restart=true; }
+            }
+            if($restart)$message='ログイン状態または本人確認の有効期限が切れました。ログインし直して、パスキーを登録してください。';
+            self::json(['ok'=>false,'message'=>$message,'registration_restart_required'=>$restart],400);
         }
     }
     private function notifyRegistration(Controller $ctl,array $registration): string {

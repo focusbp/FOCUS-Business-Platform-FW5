@@ -5,6 +5,7 @@
 {include file="$base_template_dir/_passkey_consultation.tpl"}
 </div>
 <style>{literal}
+html:has([data-passkey-required="1"]),body:has([data-passkey-required="1"]){overflow:hidden}
 .multi_dialog[data-passkey-required="1"]{width:calc(100vw - 24px)!important;max-width:520px;height:auto!important;max-height:calc(100dvh - 24px)!important;overflow:hidden;left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
 .multi_dialog[data-passkey-required="1"] .multi_dialog_scroll{float:none;height:auto!important;max-height:calc(100dvh - 100px)!important;overflow-y:auto;scrollbar-width:none}
 .multi_dialog[data-passkey-required="1"] .multi_dialog_scroll::-webkit-scrollbar{display:none}

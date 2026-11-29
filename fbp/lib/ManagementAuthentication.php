@@ -13,13 +13,13 @@ final class ManagementPasskeyRegistrationRequired extends DspException {
 
 /** Shared response for an absent/expired management session. Does not grant access. */
 final class ManagementAuthentication {
-    /** Mandatory enrollment notice; authorization has already rejected the operation. */
-    public static function registrationPrompt(Controller $ctl): void {
+    /** Mandatory menu enrollment notice; does not grant or revoke authentication. */
+    public static function registrationPrompt(Controller $ctl, bool $respond = true): void {
         header('Cache-Control: no-store');
         $ctl->assign('base_template_dir',__DIR__.'/../Templates');
         $ctl->assign('passkey_prompt_register_url',$ctl->get_APP_URL('passkey','page'));
         $ctl->show_multi_dialog('passkey-required',__DIR__.'/../Templates/_passkey_registration_prompt.tpl','パスキーを登録してください',520,null,['modal_flg'=>1]);
-        $ctl->res();
+        if ($respond) $ctl->res();
     }
     public static function respond(Controller $ctl, ?string $location = null): void {
         $location ??= $ctl->get_APP_URL('login', 'page');

@@ -184,8 +184,8 @@ class base {
 		
 		$this->assign_menu($ctl);
 		
-		$this->assign_passkey_menu_check($ctl);
         $ctl->reload_area("#menu", "left_menu.tpl");
+        $this->prompt_passkey_registration($ctl);
 	}
 
 	function spreadsheet_note_add(Controller $ctl) {
@@ -231,23 +231,28 @@ class base {
 		}
 	}
 	
-    private function assign_passkey_menu_check(Controller $ctl): void {
-        $ctl->assign('passkey_menu_check','');
+    private function prompt_passkey_registration(Controller $ctl): void {
         if(realpath($ctl->dirs->get_class_dir('login'))!==realpath($ctl->dirs->appdir_fw.'/login'))return;
         require_once __DIR__.'/../passkey/PasskeyService.php';
-        try{
-            $s=new PasskeyService($ctl);
-            $ctl->assign('passkey_menu_check',$ctl->get_APP_URL('passkey','menu_status'));
-            $ctl->assign('passkey_menu_csrf',$s->csrf());
-        }catch(RuntimeException $e){/* Existing server enrollment boundary still denies access. */}
+        require_once __DIR__.'/../passkey/PasskeyAccess.php';
+        require_once __DIR__.'/../../lib/ManagementAuthentication.php';
+        $registered=PasskeyAccess::run(function()use($ctl){
+            if(in_array($ctl->get_session('passkey_authentication_method'),['onetimecode','managed_master'],true))return true;
+            $s=new PasskeyService($ctl);$u=$s->currentUser();$identity=$s->repo->identity((int)$u['id']);
+            foreach($s->repo->active((int)$u['id'],$s->config['rp_id']) as $key){
+                if(hash_equals($identity['user_handle'],(string)$key['user_handle']))return true;
+            }
+            return false;
+        });
+        if(!$registered)ManagementAuthentication::registrationPrompt($ctl,false);
     }
 
 	function show_left_sidemenu(Controller $ctl) {
 
 		$this->assign_menu($ctl);		
 		
-		$this->assign_passkey_menu_check($ctl);
         $ctl->show_sidemenu("left_menu.tpl", 300, 200, "left");
+        $this->prompt_passkey_registration($ctl);
 	}
 
 	private function get_table_visibility_filter(Controller $ctl, string $table_name) {

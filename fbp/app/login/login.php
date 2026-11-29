@@ -43,6 +43,27 @@ class login {
 		$ctl->display("login.tpl");
 	}
 
+    // Restart enrollment without depending on the expired passkey/session proof.
+    // This only logs out; a new password login must issue the enrollment grant.
+    function registration_start(Controller $ctl) {
+        header('Cache-Control: no-store');
+        header('X-Frame-Options: DENY');
+        header('Referrer-Policy: same-origin');
+        $expected=ManagementCsrf::token($ctl->dirs->datadir);
+        $provided=$ctl->POST('_registration_restart_csrf');
+        if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || !is_string($provided) || !hash_equals($expected,$provided)) {
+            http_response_code(403);
+            $ctl->assign('passkey_restart_url',$ctl->get_APP_URL('login','registration_start'));
+            $ctl->assign('passkey_restart_csrf',$expected);
+            $ctl->assign('passkey_restart_window',$ctl->get_windowcode());
+            $ctl->display(__DIR__.'/../../Templates/_passkey_registration_restart.tpl');
+            return;
+        }
+        PasskeyService::clearAuth($ctl);
+        ManagementCsrf::forget($ctl->dirs->datadir);
+        $ctl->res_redirect($ctl->get_APP_URL('login','page'));
+    }
+
     function onetimecode(Controller $ctl) {
         require_once __DIR__.'/OnetimecodeService.php';
         header('Cache-Control: no-store');
@@ -597,7 +618,7 @@ class login {
         $ctl->set_session('passkey_confirm',null);
         $ctl->set_session('passkey_registration',null);
         if ($authentication==='password') (new PasskeyService($ctl))->rememberRegistrationLogin($password);
-		if (!$codeLogin) {
+		if (!$codeLogin && $authentication!=='remember') {
             $config = PasskeyConfig::load($ctl);
             $registered = array_filter($repository->active((int)$user['id'], $config['rp_id']),
                 static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
