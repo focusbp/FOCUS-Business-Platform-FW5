@@ -100,7 +100,7 @@ class passkey {
                 case 'recovery_register_options': $result=['options'=>$s->registerOptions(false,true)];break;
                 case 'recovery_register_verify':
                     $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR),false,true);
-                    $result=['registered'=>true,'notification'=>$this->notifyRegistration($ctl,$registration)];break;
+                    $result=['registered'=>true,'notification'=>$this->notifyRegistration($ctl,$registration),'csrf'=>$s->csrf()];break;
                 case 'register_options': $result=['options'=>$s->registerOptions()]; break;
                 case 'register_verify':
                     $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR));
@@ -125,7 +125,8 @@ class passkey {
                     $s->currentUser(); PasskeyService::clearAuth($ctl);
                     $result=['redirect'=>$ctl->get_APP_URL('login','page')]; break;
                 case 'logout':
-                    $s->currentUser(); PasskeyService::clearAuth($ctl);
+                    // CSRF-protected sign-out also finishes transfer/recovery enrollment.
+                    PasskeyService::clearAuth($ctl);
                     $result=['redirect'=>$ctl->get_APP_URL('passkey','page')]; break;
                 default: throw new RuntimeException('操作を確認してください。');
             }
