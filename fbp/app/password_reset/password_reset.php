@@ -11,7 +11,7 @@ class password_reset {
 
 	function __construct(Controller $ctl) {
 		$called_function = (string) $ctl->get_called_function();
-		if ($called_function === "token_page" || $called_function === "token_reset_exe") {
+		if ($called_function === "token_page" || $called_function === "token_reset_exe" || $called_function === "passkey_token_page") {
 			$ctl->set_check_login(false);
 		}
 		$this->passkey_repository = new PasskeyRepository($ctl);
@@ -60,6 +60,11 @@ class password_reset {
         (new PasskeyService($ctl))->currentUser();
         $ctl->res_redirect($ctl->get_APP_URL('passkey','page'));
 	}
+
+    // Explicit passkey links from user management do not change legacy email links.
+    function passkey_token_page(Controller $ctl) {
+        $this->enrollment_page($ctl);
+    }
 
 	function token_page(Controller $ctl) {
         if($this->directEnrollment($ctl)){$this->enrollment_page($ctl);return;}

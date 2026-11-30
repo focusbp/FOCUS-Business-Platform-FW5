@@ -228,17 +228,30 @@ class user {
 	}
 
 	function password_reset(Controller $ctl) {
-		$id = (int) $ctl->POST("id");
-		$data = $this->ffm->get($id);
-		if (!is_array($data) || empty($data["id"])) {
-			$ctl->res_error_message("id", $ctl->t("user.validation.user_not_found"));
-			return;
-		}
-		if (!$this->has_valid_email($data)) {
-			$this->show_password_reset_email_dialog($ctl, $data);
-			return;
-		}
-		$this->show_password_reset_compose_dialog($ctl, $id);
+        try {
+            $url = PasskeyAccess::run(function () use ($ctl) {
+                // Open all authentication DBs before checking the latest user state.
+                $service = new PasskeyService($ctl);
+                $id = (int) $ctl->POST('id');
+                $data = $service->repo->user($id);
+                if ($service->repo->passwordLoginDisabled($id)) {
+                    throw new RuntimeException($ctl->t('user.passkey_reset.disabled'));
+                }
+                $token = bin2hex(random_bytes(24));
+                $data['password_reset_token_hash'] = hash('sha256', $token);
+                $data['password_reset_token_expires_at'] = time() + $this->password_reset_token_ttl;
+                $data['password_reset_token_sent_at'] = time();
+                $service->repo->users->update($data);
+                return $ctl->get_APP_URL('password_reset', 'passkey_token_page', ['token' => $token]);
+            });
+            $ctl->assign('share_url', $url);
+            $ctl->assign('share_url_help', $ctl->t('user.passkey_reset.help'));
+            $ctl->assign('share_url_open_label', $ctl->t('user.passkey_reset.open'));
+            $ctl->show_multi_dialog('user_password_reset_' . (int) $ctl->POST('id'), 'share_url.tpl', $ctl->t('user.dialog.reset_password'), 680);
+        } catch (Throwable $e) {
+            // This entry comes from a list button, without an error field.
+            $ctl->show_notification_text($e->getMessage());
+        }
 	}
 
 	function password_reset_email_exe(Controller $ctl) {

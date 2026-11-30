@@ -545,13 +545,13 @@
   "user.dialog.edit": "编辑用户",
   "user.dialog.delete": "删除用户",
   "user.dialog.change_password": "修改密码",
-  "user.dialog.reset_password": "重置密码",
+  "user.dialog.reset_password": "重置通行密钥",
   "user.dialog.set_reset_email": "设置邮箱",
   "user.dialog.upload_csv": "上传 CSV",
   "user.add_button": "添加用户",
   "user.upload_csv_button": "上传 CSV",
   "user.search_label": "姓名/登录 ID",
-  "user.send_reset_link": "密码重置",
+  "user.send_reset_link": "重置通行密钥",
   "user.name": "姓名",
   "user.login_id": "登录 ID",
   "user.email": "邮箱",
@@ -673,5 +673,8 @@
   "user.email.account_recovery_greeting": "{name}，您好：",
   "user.email.account_recovery_expires": "此链接将在 {datetime} 失效。",
   "user.email.account_recovery_ignore": "如果这不是您预期收到的邮件，请忽略。",
-  "user.email.account_recovery_regards": "此致"
+  "user.email.account_recovery_regards": "此致",
+  "user.passkey_reset.help": "请将此URL分享给用户本人。有效期为3天。重新生成后，旧URL将失效。完成注册后，现有通行密钥及登录会话将失效。",
+  "user.passkey_reset.open": "打开通行密钥重置页面",
+  "user.passkey_reset.disabled": "已停用密码登录的用户无法通过URL重置，请使用专用CLI恢复。"
 }

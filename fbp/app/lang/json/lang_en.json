@@ -694,13 +694,13 @@
   "user.dialog.edit": "Edit User",
   "user.dialog.delete": "Delete User",
   "user.dialog.change_password": "Change Password",
-  "user.dialog.reset_password": "Password Reset",
+  "user.dialog.reset_password": "Reset Passkey",
   "user.dialog.set_reset_email": "Set Email",
   "user.dialog.upload_csv": "Upload CSV",
   "user.add_button": "Add User",
   "user.upload_csv_button": "Upload CSV",
   "user.search_label": "Name/Login ID",
-  "user.send_reset_link": "Password Reset",
+  "user.send_reset_link": "Reset Passkey",
   "user.name": "Name",
   "user.login_id": "Login ID",
   "user.email": "Email",
@@ -899,5 +899,8 @@
   "public_pages_registry.link_fixed": "Fixed URL",
   "public_pages_registry.link_parameters": "Individual parameters required",
   "public_pages_registry.validation.admin_link_role": "Select not set, admin, or user.",
-  "public_pages_registry.validation.link_setting": "Select one of the available options."
+  "public_pages_registry.validation.link_setting": "Select one of the available options.",
+  "user.passkey_reset.help": "Share this URL with the user. It expires in 3 days. Issuing another URL invalidates the previous one. Completing registration revokes existing passkeys and login sessions.",
+  "user.passkey_reset.open": "Open passkey reset",
+  "user.passkey_reset.disabled": "Users with password login disabled cannot reset via URL. Dedicated CLI recovery is required."
 }

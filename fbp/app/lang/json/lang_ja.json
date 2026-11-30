@@ -694,13 +694,13 @@
   "user.dialog.edit": "ユーザーを編集",
   "user.dialog.delete": "ユーザーを削除",
   "user.dialog.change_password": "パスワード変更",
-  "user.dialog.reset_password": "パスワードリセット",
+  "user.dialog.reset_password": "パスキー再設定",
   "user.dialog.set_reset_email": "メールアドレスを設定",
   "user.dialog.upload_csv": "CSV アップロード",
   "user.add_button": "ユーザーを追加",
   "user.upload_csv_button": "CSV アップロード",
   "user.search_label": "氏名 / Login ID",
-  "user.send_reset_link": "パスワードリセット",
+  "user.send_reset_link": "パスキー再設定",
   "user.name": "氏名",
   "user.login_id": "Login ID",
   "user.email": "メールアドレス",
@@ -899,5 +899,8 @@
   "public_pages_registry.link_fixed": "固定URL",
   "public_pages_registry.link_parameters": "個別パラメータが必要",
   "public_pages_registry.validation.admin_link_role": "設定なし、admin、userから選択してください。",
-  "public_pages_registry.validation.link_setting": "表示された選択肢から選択してください。"
+  "public_pages_registry.validation.link_setting": "表示された選択肢から選択してください。",
+  "user.passkey_reset.help": "このURLを本人に共有してください。有効期限は3日間です。再発行すると以前のURLは無効になります。パスキー登録が完了すると、既存のパスキーとログイン状態が無効になります。",
+  "user.passkey_reset.open": "パスキー再設定画面を開く",
+  "user.passkey_reset.disabled": "パスワード認証を停止しているユーザーはURLで再設定できません。専用CLIによる復旧が必要です。"
 }

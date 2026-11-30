@@ -161,13 +161,13 @@
   "user.dialog.edit": "编辑用户",
   "user.dialog.delete": "删除用户",
   "user.dialog.change_password": "修改密码",
-  "user.dialog.reset_password": "重置密码",
+  "user.dialog.reset_password": "重設通行金鑰",
   "user.dialog.set_reset_email": "设置邮箱",
   "user.dialog.upload_csv": "上传 CSV",
   "user.add_button": "添加用户",
   "user.upload_csv_button": "上传 CSV",
   "user.search_label": "姓名/登录 ID",
-  "user.send_reset_link": "密码重置",
+  "user.send_reset_link": "重設通行金鑰",
   "user.name": "姓名",
   "user.login_id": "登录 ID",
   "user.email": "邮箱",
@@ -436,5 +436,8 @@
   "user.email.account_recovery_greeting": "{name}，您好：",
   "user.email.account_recovery_expires": "此链接将在 {datetime} 失效。",
   "user.email.account_recovery_ignore": "如果这不是您预期收到的邮件，请忽略。",
-  "user.email.account_recovery_regards": "此致"
+  "user.email.account_recovery_regards": "此致",
+  "user.passkey_reset.help": "請將此URL分享給使用者本人。有效期限為3天。重新產生後，舊URL將失效。完成註冊後，現有通行金鑰與登入狀態將失效。",
+  "user.passkey_reset.open": "開啟通行金鑰重設頁面",
+  "user.passkey_reset.disabled": "已停用密碼登入的使用者無法透過URL重設，請使用專用CLI復原。"
 }
