@@ -48,6 +48,15 @@
 			</td>
 		</tr>
 
+        <tr>
+            <td>{t key="user.email"}</td>
+            <td>
+                {fields_form_original name="email" type="text" value=$data.email|default:''|escape item_margin_top="0px"}
+                <p class="style_parameter_description">{t key="user.email_optional_help"}</p>
+                <p class="error error_email"></p>
+            </td>
+        </tr>
+
     </table>
 
 

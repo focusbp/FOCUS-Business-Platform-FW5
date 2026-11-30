@@ -35,7 +35,7 @@ class user {
 	}
 
 	function append(Controller $ctl) {
-
+		$ctl->assign("data", ["type" => 1]);
 		$ctl->show_multi_dialog("user_add", "append.tpl", $ctl->t("user.dialog.add"), 800, true, true);
 	}
 
@@ -43,7 +43,7 @@ class user {
 		$c = $ctl->POST();
 		$c["status"] = 0;
 		$c["login_id"] = $c["login_id"] ?? "";
-		$c["email"] = "";
+		$c["email"] = $c["email"] ?? "";
 		$login_id = $c["login_id"];
 
 		$flg = true;
@@ -66,6 +66,11 @@ class user {
 					$ctl->res_error_message("login_id", $ctl->t("user.validation.login_id_unavailable"));
 				}
 			}
+		}
+
+		if ($c["email"] !== "" && (!is_string($c["email"]) || !filter_var($c["email"], FILTER_VALIDATE_EMAIL))) {
+			$flg = false;
+			$ctl->res_error_message("email", $ctl->t("validation.email.invalid"));
 		}
 
 		if ($flg) {

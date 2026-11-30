@@ -706,6 +706,7 @@
   "user.validation.login_id_invalid": "識別IDには半角英数字・ハイフン（-）・アンダースコア（_）のみ使用できます。",
   "user.identification_id_input": "識別ID（半角英数字）",
   "user.email": "メールアドレス",
+  "user.email_optional_help": "メールアドレスの登録は任意ですが、お客様がパスキーを紛失した場合に再登録を自動化できます。",
   "user.type": "種別",
   "user.status": "ステータス",
   "user.developer": "開発権限",
