@@ -77,7 +77,7 @@ class passkey {
             $ctl->display('page.tpl');
         } catch(Throwable $e) {
             http_response_code(403);
-            if($ctl->GET('view')==='recovery'){echo '<!doctype html><meta charset="utf-8"><p>登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。</p>';return;}
+            if($ctl->GET('view')==='recovery'){$ctl->assign('err_token','登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');$ctl->display('error.tpl');return;}
             $ctl->display(__DIR__.'/../../Templates/_passkey_registration_restart.tpl');
         }
     }
