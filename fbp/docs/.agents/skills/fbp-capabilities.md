@@ -79,7 +79,7 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | FBP外の言語・ランタイム・別framework指定 | 条件付き | 現在有効な開発指定は撤回確認へ。調査用ツールや既存処理の利用とは区別 | local-auto-task |
 | 共通frameworkのコード変更 | 開発者対応 | 顧客タスクで直接変更不可。既存コードの読取り・同期は別 | local-auto-task |
 | auto-taskの共用ソース環境確認 | 条件付き | appcodeと編集元名が異なる場合も管理APIのcode_dir・source_dir・test_dirで既存環境と作成後を確認。解決失敗時は推測して作成しない | local-auto-task、scripts/docs/auto-task-shared-project.md、tests/test_project_setup_resume.py（10件検証済み） |
-| auto-taskの開始判定 | 条件付き | アカウント台帳の公開開始フラグで判定。新規は案内メール送信完了、既存アカウントは紐付け変更時にON。登録日・送信日時から推測しない | local-auto-task、app-soshikikaikaku/docs/account-public-start.md |
+| auto-taskの開始判定 | 条件付き | アカウント台帳の公開開始フラグで判定。新規はプロジェクト追加の全設定完了後、通知指定時はメール送信にも成功してからON。既存アカウントは紐付け変更時にON。登録日・送信日時から推測しない | local-auto-task、app-soshikikaikaku/docs/account-public-start.md、scripts/docs/registration-ready-20261119.md |
 | auto-taskの本番リリース失敗のAI再チェック | 条件付き | 失敗工程・HTTP状態・ZIP容量・分類済みエラー・反映状況をコメントして状態12へ。独立AIチェックが既存許可のもと再試行／アプリ調査・修正を判断。復旧再開は同一依頼で最大2回。容量超過の同一ZIP再送・結果不明の盲目的再送を避け、共通機能・運用・基盤の技術的問題は理由をコメントして状態17へ | local-auto-task、scripts/docs/auto-task-ai-recheck.md、scripts/tests/test_auto_task_release_recovery.py（2026-11-25） |
 | persistent_jobによる分割・長期実行 | 条件付き | Task API/定数は本番反映確認済みで、対象環境のready成功が必要。作成AIは生成・構文検査まで、ホスト親処理が保護付き実行テスト→登録を担当し、sandbox内からの二重Codex起動を拒否する。登録・再開・実行開始前に実行先の保存先fmt・dat・保存項目を確認する。AI回答の保存前検査失敗はひな型のretryable_errorで上限付き再試行、保存意図がある項目はunknownとして確認する。全体3・同一app1・Codex再呼出しジョブ1は専用スロットで制御し、通常auto-task・本番リリースのTask/appcode共有ロックは取得しない。報告は既定30分・時間のみ・0で停止。本番DBの保存成功応答で成功、正常系の再取得照合不要。テストはテストDBに限定。Task 5101は10件の本番保存・Task完了・専用ファイル実削除まで確認済み | local-persistent-job、scripts/docs/persistent-job.md |
 
