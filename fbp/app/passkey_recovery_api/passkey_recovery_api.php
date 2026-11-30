@@ -12,7 +12,7 @@ class passkey_recovery_api {
         try {
             $raw=file_get_contents('php://input');
             $digest=$ctl->GET('body_sha256');
-            if (!is_string($digest)||strlen($raw)>4096||!hash_equals(hash('sha256',$raw),$digest)) throw new RuntimeException('Invalid signed body.');
+            if (!is_string($digest)||strlen($raw)>16384||!hash_equals(hash('sha256',$raw),$digest)) throw new RuntimeException('Invalid signed body.');
             $payload=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
             OnetimecodeService::requireStandardLogin($ctl);
             $result=RecoveryMail::send($ctl,$payload);

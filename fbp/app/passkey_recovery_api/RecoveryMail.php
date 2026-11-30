@@ -7,6 +7,10 @@ final class RecoveryMail {
             ||$ctl->get_called_function()!=='send'||($subject['verified']??false)!==true||($subject['kind']??'')!=='api') throw new RuntimeException('Authenticated recovery API required.');
         $key=$payload['request_key']??'';$email=$payload['email']??'';
         if (!is_string($key)||!preg_match('/^[a-f0-9]{64}$/D',$key)||!is_string($email)||strlen($email)>255||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Invalid recovery request.');
+        $mail=$payload['mail']??null;
+        if(!is_array($mail)||count($mail)!==2||!is_string($mail['subject']??null)||trim($mail['subject'])===''||strlen($mail['subject'])>200
+            ||strpbrk($mail['subject'],"\r\n")!==false||!is_string($mail['body']??null)||strlen($mail['body'])>8000
+            ||substr_count($mail['body'],'{{passkey_recovery_url}}')!==1)throw new RuntimeException('Invalid recovery mail template.');
         $service=new PasskeyService($ctl);
         $receipt=$ctl->db('receipt','passkey_recovery_api');
         $siteHost=$payload['site_host']??'';
@@ -46,10 +50,11 @@ final class RecoveryMail {
         $ctl->close_all_db();
         $state='sent';
         try {
-            $ctl->assign('passkey_recovery_url',$url);
-            $ctl->send_mail_prepared_format($user['email'],'passkey_recovery',null,'パスキーの再設定URL','recovery_mail.tpl',['throw_on_error'=>true]);
+            // The signed caller supplies the fixed plain-text template. Never create email_format in production.
+            $body=str_replace('{{passkey_recovery_url}}',$url,$mail['body']);
+            $ctl->send_mail_string(null,$user['email'],$mail['subject'],$body,null,true,['sensitive'=>true]);
         } catch(Throwable $e) {$state='uncertain';}
-        unset($url,$token);
+        unset($url,$token,$body);
         $receipt=$ctl->db('receipt','passkey_recovery_api');
         $row['state']=$state;$receipt->update($row);
         return ['state'=>$state];
