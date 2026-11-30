@@ -87,6 +87,10 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 - 固定 `login/fmt/onetimecode.fmt` とFFMを使い、DB管理への定義登録は不要。汎用DB APIではコード領域へアクセスできない。独自認証クラス・追加認証ガードは専用対応まで拒否する。アクセス制御だけの `app_management_access_guard` は、public static `supports_onetimecode_login()` が厳密なtrueを返し、public `authorize()` を備える場合に限りワンタイムコードへ連携できる。対象ユーザーの既存権限・制限・停止判定がログイン後も適用されることを隔離データと対象画面で検証してから宣言する。宣言なし・false・例外では拒否し、二段階認証／セッションガードは宣言にかかわらず拒否する。管理アプリ起点ログインの独自ガード拒否は維持する。修正版frameworkの配置が前提であり、テスト検証だけで本番対応済みと扱わない。既存API資格情報が指定ユーザーへのログイン権限を持つ設計なので、資格情報と発行コードをログやdocsへ保存しない。
 - 設計・検証履歴は [ワンタイムコードログイン](../../../onetimecode-login.md)。検証資産は専用検証アプリのtests/passkey/onetimecode*.phpとonetimecode-browser.cjs。
 
+## 登録通知メールの失敗時
+
+- 登録成功後の通知メール送信失敗は画面に表示せず、通常の登録完了画面を表示する。メールの送信試行・失敗時のサーバーログは維持する。本人確認に必要な別端末登録の確認コード送信失敗は従来どおりエラーにする。
+
 ## 共通版の検証資産
 
 専用検証アプリのtests/passkeyにsecurity.php、config.php、cli-recovery.php、notification.php、browser.cjs、password-policy-browser.cjsを置く。実行はruntime側を対象にし、署名・CLI・HTTP fixtureは新規の隔離作業領域を使う。テスト用資格情報と実データを本番へ移さない。通常ログイン用の既存Cookie・セッションを独自互換処理で新epochへ引き継がない。

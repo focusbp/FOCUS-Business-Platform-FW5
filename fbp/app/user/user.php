@@ -43,22 +43,19 @@ class user {
 		$c = $ctl->POST();
 		$c["status"] = 0;
 		$c["login_id"] = $c["login_id"] ?? "";
-		$c["email"] = $c["email"] ?? "";
+		$c["email"] = "";
 		$login_id = $c["login_id"];
-		$email = $c["email"];
 
 		$flg = true;
 
-		if (empty($c["login_id"])) {
+		if (!is_string($login_id) || $login_id === "") {
 			$flg = false;
-			$ctl->assign("err_login_id", $ctl->t("user.validation.login_id_required"));
+			$ctl->res_error_message("login_id", $ctl->t("user.validation.login_id_required"));
+		} elseif (!preg_match('/\A[A-Za-z0-9_-]+\z/', $login_id)) {
+			$flg = false;
+			$ctl->res_error_message("login_id", $ctl->t("user.validation.login_id_invalid"));
 		}
 
-		if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-			$flg = false;
-			$ctl->assign("err_email", $ctl->t("validation.email.invalid"));
-		}
-			
 		//check whether login id is tacken or not
 		//重複チェック
 		if ($flg) {
@@ -66,7 +63,7 @@ class user {
 			foreach ($list as $d) {
 				if (($d["login_id"] ?? "") == $login_id) {
 					$flg = false;
-					$ctl->assign("err_login_id", $ctl->t("user.validation.login_id_unavailable"));
+					$ctl->res_error_message("login_id", $ctl->t("user.validation.login_id_unavailable"));
 				}
 			}
 		}
@@ -81,10 +78,7 @@ class user {
 			$id = $this->ffm->insert($insert_data);
 			$ctl->close_multi_dialog("user_add");
 			$ctl->ajax("user", "page");
-			$this->show_account_invite_compose_dialog($ctl, (int) $id);
-		} else {
-			$ctl->assign("data", $ctl->POST());
-			$ctl->show_multi_dialog("user_add", "append.tpl", $ctl->t("user.dialog.add"), 800, true, true);
+			$ctl->invoke("password_reset", ["id" => (int) $id], "user");
 		}
 	}
 

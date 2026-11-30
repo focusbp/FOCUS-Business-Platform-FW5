@@ -7,17 +7,11 @@
         </tr>
 
         <tr>
-            <td>{t key="user.login_id"}</td>
+            <td>{t key="user.identification_id_input"}</td>
             <td><input type="text" name="login_id" value="{$data.login_id}" style="width:400px;">
-                <p class="error">{$err_login_id}</p>
+                <p class="error error_login_id"></p>
             </td>
         </tr>
-		<tr>
-			<td>{t key="user.email"}</td>
-			<td><input type="text" name="email" value="{$data.email}" style="width:400px;">
-				<p class="error">{$err_email}</p>
-			</td>
-		</tr>
 
 
 		<tr>
