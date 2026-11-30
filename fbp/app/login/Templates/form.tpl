@@ -15,12 +15,9 @@
 
 
 
-{if $passkey_url}<div style="clear:both;padding-top:24px;"><form id="passkey_login_form" style="text-align:center;">
-<input type="hidden" name="class" value="login">
-<input type="hidden" name="function" value="passkey_start">
-<input type="hidden" name="_passkey_start_csrf" value="{$passkey_start_csrf|escape}">
-<button type="button" class="ajax-link" data-form="passkey_login_form" style="float:none;display:block;margin:10px auto 0;">パスキーでログイン</button>
-</form>{include file="$base_template_dir/_passkey_consultation.tpl"}</div>{/if}
+{if $passkey_url}<div style="clear:both;padding-top:24px;">
+{include file="$base_template_dir/_passkey_login_button.tpl"}
+{include file="$base_template_dir/_passkey_consultation.tpl"}</div>{/if}
 
 {capture assign="password_login_form"}
 <form id="login_form">

@@ -17,7 +17,15 @@ class login {
 	function __construct(Controller $ctl) {
 		$ctl->set_check_login(false);
         $ctl->assign('passkey_start_csrf', ManagementCsrf::token($ctl->dirs->datadir));
-		$ctl->assign("passkey_url", PasskeyConfig::available($ctl) ? $ctl->get_APP_URL("passkey", "page", ["view"=>"login"]) : "");
+        $available=PasskeyConfig::available($ctl);
+        $ctl->assign('passkey_url',$available?$ctl->get_APP_URL('login','page'):'');
+        if ($available) {
+            $service=new PasskeyService($ctl);
+            $ctl->assign('passkey_login',[
+                'endpoint'=>$ctl->get_APP_URL('passkey','api'), 'csrf'=>$service->csrf(),
+                'window'=>$ctl->get_windowcode(), 'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),
+            ]);
+        }
 		$this->passkey_repository = new PasskeyRepository($ctl);
         $this->ffm_user = $this->passkey_repository->users;
 		$this->ffm_setting = $ctl->db("setting", "setting");
@@ -35,7 +43,7 @@ class login {
         }
         PasskeyService::clearAuth($ctl);
         ManagementCsrf::forget($ctl->dirs->datadir);
-        $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page', ['view'=>'login']));
+        $ctl->res_redirect($ctl->get_APP_URL('login', 'page'));
     }
 
 	function page(Controller $ctl) {		
@@ -581,7 +589,7 @@ class login {
         $identity = $repository->identity((int)$user["id"]);
         // Authentication method comes only from a server-side caller, never request parameters.
         if ((int)($identity['password_login_disabled'] ?? 0) === 1 && $authentication !== 'passkey' && !$codeLogin) {
-            $ctl->res_redirect($ctl->get_APP_URL('passkey', 'page', ['view'=>'login']));
+            $ctl->res_redirect($ctl->get_APP_URL('login', 'page'));
             return;
         }
         if ($this->defer_login_to_app_guard($ctl, $user, $login_id, $password)) return;

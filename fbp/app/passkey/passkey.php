@@ -34,6 +34,10 @@ class passkey {
         ManagementAuthentication::registrationPrompt($ctl);exit;
     }
     function page(Controller $ctl,bool $transfer=false) {
+        if (!$transfer && ($ctl->GET('view') === 'login' || (!$ctl->get_session('login') && $ctl->GET('view') !== 'recovery'))) {
+            $ctl->res_redirect($ctl->get_APP_URL('login','page'));
+            return;
+        }
         $ctl->assign('passkey_restart_url',$ctl->get_APP_URL('login','registration_start'));
         $ctl->assign('passkey_restart_csrf',ManagementCsrf::token($ctl->dirs->datadir));
         $ctl->assign('passkey_restart_window',$ctl->get_windowcode());
@@ -46,7 +50,7 @@ class passkey {
                 try {$registration=$s->transferRegistration();}catch(RuntimeException $e){$ctl->set_session('passkey_device_grant',null);}
             }
             $ctl->assign('passkey_transfer',$transfer);
-            $ctl->assign('passkey_login_url',$ctl->get_APP_URL('passkey','page',['view'=>'login']));
+            $ctl->assign('passkey_login_url',$ctl->get_APP_URL('login','page'));
             $ctl->assign('passkey_transfer_expires',$registration['expires']??0);
             $keys=[];
             $registered=false;
@@ -81,7 +85,7 @@ class passkey {
         $action=(string)$ctl->POST('action');
         try {
             $s=new PasskeyService($ctl); $s->checkPost();
-            if (in_array($action,['recovery_register_options','recovery_register_verify','login_options','login_verify','register_options','register_verify','confirm_options','confirm_verify','transfer_claim','transfer_register_options','transfer_register_verify'],true)) $s->throttle($action);
+            if (in_array($action,['recovery_register_options','recovery_register_verify','login_start','login_options','login_verify','register_options','register_verify','confirm_options','confirm_verify','transfer_claim','transfer_register_options','transfer_register_verify'],true)) $s->throttle($action);
             switch ($action) {
                 case 'transfer_issue':
                     $result=$s->issueTransfer();
@@ -106,6 +110,11 @@ class passkey {
                 case 'register_verify':
                     $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR));
                     $result=['registered'=>true,'notification'=>$this->notifyRegistration($ctl,$registration)]; break;
+                case 'login_start':
+                    // The explicit button starts a fresh login without leaving the login screen.
+                    PasskeyService::clearAuth($ctl);
+                    ManagementCsrf::forget($ctl->dirs->datadir);
+                    $result=['csrf'=>$s->csrf(),'options'=>$s->loginOptions()]; break;
                 case 'login_options': $result=['options'=>$s->loginOptions()]; break;
                 case 'login_verify':
                     $user=$s->authenticate(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR));
@@ -128,14 +137,14 @@ class passkey {
                 case 'logout':
                     // CSRF-protected sign-out also finishes transfer/recovery enrollment.
                     PasskeyService::clearAuth($ctl);
-                    $result=['redirect'=>$ctl->get_APP_URL('passkey','page')]; break;
+                    $result=['redirect'=>$ctl->get_APP_URL('login','page')]; break;
                 default: throw new RuntimeException('操作を確認してください。');
             }
             error_log('passkey: success action='.$action.' user='.(int)$ctl->get_session('user_id'));
             self::json(['ok'=>true]+$result);
         } catch(Throwable $e) {
             // Do not log credentials, clientData, signatures or raw POST bodies.
-            error_log('passkey: operation_failed action='.(in_array($action,['recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
+            error_log('passkey: operation_failed action='.(in_array($action,['recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_start','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
             $message=($e instanceof RuntimeException && !($e instanceof \lbuchs\WebAuthn\WebAuthnException))?$e->getMessage():'認証を確認できませんでした。もう一度お試しください。';
             $restart=false;
             if(in_array($action,['register_options','register_verify','registration_restart'],true) && isset($s)) {

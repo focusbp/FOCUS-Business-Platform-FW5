@@ -43,7 +43,8 @@ FBP管理ユーザーのパスキー認証・パスワード認証停止・全�
 
 ## 明示的なパスキーログイン開始
 
-- 標準ログイン画面のボタンは `login::passkey_start` へCSRF付きPOSTし、同一アプリの既存認証・自動ログインCookieを解除して `passkey::page?view=login` へ進む。登録済み鍵・パスワード・OAuth復帰先は変更しない。
+- 標準ログイン画面とFOCUS2・Waaのボタンは、それぞれの `passkey::api` の `login_start` へOrigin/CSRF付きPOSTし、既存認証・自動ログインCookieの解除後に新しいCSRFと認証optionsを受け取る。同じ画面から `navigator.credentials.get()` と `login_verify` を実行する。キャンセル時は同じ画面に留まり、新しいCSRFで再試行する。登録済み鍵・パスワード・OAuth復帰先は変更しない。
+- 共通ボタンは `Templates/_passkey_login_button.tpl`。アプリ側の対応APIと共通frameworkを一緒に配置する。旧 `passkey::page?view=login`、匿名のパスキー画面、登録完了後のログアウトは `login::page` へ戻す。認証済みの登録・鍵管理、URL復旧・他端末登録は専用画面を維持する。旧 `login::passkey_start` は互換用にCSRF付きPOSTでログアウトして通常ログイン画面へ戻す。
 - ログイン画面を開くだけでは解除せず、セッション切れ後のCookieによる自動ログインを維持する。GETやCSRF不一致で解除しない。認証をキャンセルするとログアウト状態のままになる。
 
 ## ID/Password併用と既存の停止状態
