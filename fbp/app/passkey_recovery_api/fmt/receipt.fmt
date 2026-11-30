@@ -1,0 +1,5 @@
+id,24,N
+request_key,64,T
+payload_hash,64,T
+state,24,T
+created_at,24,N

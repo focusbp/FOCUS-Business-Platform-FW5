@@ -3,6 +3,7 @@ require_once __DIR__.'/PasskeyConfig.php';
 require_once __DIR__.'/PasskeyRepository.php';
 require_once __DIR__.'/vendor/lbuchs/src/WebAuthn.php';
 final class PasskeyService {
+    public const REGISTRATION_TTL = 1800;
     private $ctl;
     private ?int $verifiedKeyId = null;
     public $repo;
@@ -59,7 +60,7 @@ final class PasskeyService {
         if (!$ok) throw new RuntimeException('パスワードを確認してください。');
         $this->repo->clearRate('confirm:'.$u['id']);
         $i=$this->repo->identity((int)$u['id']);
-        $this->ctl->set_session('passkey_confirm',['user_id'=>(int)$u['id'],'epoch'=>$i['epoch'],'expires'=>time()+300,'kind'=>'password']);
+        $this->ctl->set_session('passkey_confirm',['user_id'=>(int)$u['id'],'epoch'=>$i['epoch'],'expires'=>time()+300,'registration_expires'=>time()+self::REGISTRATION_TTL,'kind'=>'password']);
         return $u;
     }
     /** A password checked at login authorizes only one short-lived registration. */
@@ -73,7 +74,7 @@ final class PasskeyService {
         if (!(($info['algo']??null) ? password_verify($password,$stored) : hash_equals($stored,$password))) return;
         $i=$this->repo->identity((int)$u['id']);
         $this->ctl->set_session('passkey_registration', ['user_id'=>(int)$u['id'], 'epoch'=>$i['epoch'],
-            'rp'=>$this->config['rp_id'], 'origin'=>$this->config['origin'], 'expires'=>time()+300]);
+            'rp'=>$this->config['rp_id'], 'origin'=>$this->config['origin'], 'expires'=>time()+self::REGISTRATION_TTL]);
     }
     public function registrationExpires(): int {
         $u=$this->currentUser();
@@ -82,7 +83,7 @@ final class PasskeyService {
         if ($this->ctl->get_session('passkey_authentication_method') === 'password'
             && !$this->repo->passwordLoginDisabled((int)$u['id']) && is_array($grant)
             && ($grant['user_id']??null)===(int)$u['id'] && ($grant['expires']??0)>time()
-            && ($grant['expires']??0)<=time()+300 && ($grant['rp']??'')===$this->config['rp_id']
+            && ($grant['expires']??0)<=time()+self::REGISTRATION_TTL && ($grant['rp']??'')===$this->config['rp_id']
             && ($grant['origin']??'')===$this->config['origin']
             && hash_equals($i['epoch'], (string)($grant['epoch']??''))) return (int)$grant['expires'];
         return 0;
@@ -100,12 +101,12 @@ final class PasskeyService {
     }
     private function registrationUser(): array {
         if($this->sessionRegistrationAllowed())return $this->currentUser();
-        return $this->registrationExpires()>0 ? $this->currentUser() : $this->confirmed();
+        return $this->registrationExpires()>0 ? $this->currentUser() : $this->confirmed(true);
     }
-    private function confirmed(): array {
+    private function confirmed(bool $registration=false): array {
         $u=$this->currentUser(); $c=$this->ctl->get_session('passkey_confirm');
         $i=$this->repo->identity((int)$u['id']);
-        if (!is_array($c) || ($c['expires']??0)<time() || ($c['user_id']??0)!==(int)$u['id'] || !hash_equals($i['epoch'],(string)($c['epoch']??''))) throw new RuntimeException('もう一度本人確認してください。');
+        if (!is_array($c) || ($registration ? ($c['registration_expires']??$c['expires']??0) : ($c['expires']??0))<time() || ($c['user_id']??0)!==(int)$u['id'] || !hash_equals($i['epoch'],(string)($c['epoch']??''))) throw new RuntimeException('もう一度本人確認してください。');
         if ((in_array($this->ctl->get_session('passkey_authentication_method'), ['onetimecode','managed_master'], true) || $this->repo->passwordLoginDisabled((int)$u['id'])) && ($c['kind'] ?? '') !== 'passkey') throw new RuntimeException('パスキーで本人確認してください。');
         if (($c['kind'] ?? '') === 'passkey') {
             $key = $this->repo->keys->get((int)($c['key_id'] ?? 0));
@@ -143,12 +144,12 @@ final class PasskeyService {
         if((int)($u['password_reset_token_expires_at']??0)<=time()||$this->repo->passwordLoginDisabled((int)$u['id']))throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
         $i=$this->repo->identity((int)$u['id']);
         $this->ctl->set_session('passkey_pending',null);
-        $this->ctl->set_session('passkey_recovery',['user_id'=>(int)$u['id'],'token_hash'=>$hash,'epoch'=>$i['epoch'],'rp'=>$this->config['rp_id'],'origin'=>$this->config['origin'],'expires'=>min(time()+300,(int)$u['password_reset_token_expires_at']),'new_handle'=>self::encode(random_bytes(32))]);
+        $this->ctl->set_session('passkey_recovery',['user_id'=>(int)$u['id'],'token_hash'=>$hash,'epoch'=>$i['epoch'],'rp'=>$this->config['rp_id'],'origin'=>$this->config['origin'],'expires'=>min(time()+self::REGISTRATION_TTL,(int)$u['password_reset_token_expires_at']),'new_handle'=>self::encode(random_bytes(32))]);
     }
     public function recoveryUser(): array {
         $g=$this->ctl->get_session('passkey_recovery');
         $error='登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。';
-        if(!is_array($g)||($g['expires']??0)<=time()||($g['expires']??0)>time()+300||($g['rp']??'')!==$this->config['rp_id']||($g['origin']??'')!==$this->config['origin'])throw new RuntimeException($error);
+        if(!is_array($g)||($g['expires']??0)<=time()||($g['expires']??0)>time()+self::REGISTRATION_TTL||($g['rp']??'')!==$this->config['rp_id']||($g['origin']??'')!==$this->config['origin'])throw new RuntimeException($error);
         $u=$this->allowedUser((int)($g['user_id']??0));$i=$this->repo->identity((int)$u['id']);
         if($this->repo->passwordLoginDisabled((int)$u['id'])||(int)($u['password_reset_token_expires_at']??0)<=time()||empty($u['password_reset_token_hash'])||!hash_equals((string)$u['password_reset_token_hash'],(string)($g['token_hash']??''))||!hash_equals($i['epoch'],(string)($g['epoch']??''))||strlen(self::decode($g['new_handle']??'',32))!==32)throw new RuntimeException($error);
         return $u;
@@ -232,11 +233,11 @@ final class PasskeyService {
         $u=$this->repo->user((int)$row['user_id']);$i=$this->repo->identity((int)$u['id']);
         if(!hash_equals($row['epoch'],$i['epoch'])||!hash_equals($row['user_handle'],$i['user_handle']))throw new RuntimeException($error);
         $proof=self::encode(random_bytes(32));$row['claim_hash']=hash('sha256',$proof);$this->repo->transfers->update($row);
-        $this->ctl->set_session('passkey_device_grant',['id'=>(int)$row['id'],'proof'=>$proof]);
+        $this->ctl->set_session('passkey_device_grant',['id'=>(int)$row['id'],'proof'=>$proof,'expires'=>min(time()+self::REGISTRATION_TTL,(int)$row['expires'])]);
     }
     private function transferUser(): array {
         $g=$this->ctl->get_session('passkey_device_grant');$row=is_array($g)?$this->repo->transfers->get((int)($g['id']??0)):null;
-        if(!is_array($row)||(int)$row['status']!==0||(int)$row['expires']<=time()||$row['rp_id']!==$this->config['rp_id']||$row['claim_hash']===''||!hash_equals($row['claim_hash'],hash('sha256',(string)($g['proof']??''))))throw new RuntimeException('登録の有効期限が切れました。元の端末で発行し直してください。');
+        if(!is_array($g)||($g['expires']??0)<=time()||($g['expires']??0)>time()+self::REGISTRATION_TTL||!is_array($row)||(int)$row['status']!==0||(int)$row['expires']<=time()||$row['rp_id']!==$this->config['rp_id']||$row['claim_hash']===''||!hash_equals($row['claim_hash'],hash('sha256',(string)($g['proof']??''))))throw new RuntimeException('登録の有効期限が切れました。元の端末で発行し直してください。');
         $u=$this->repo->user((int)$row['user_id']);$i=$this->repo->identity((int)$u['id']);
         if(!hash_equals($row['epoch'],$i['epoch'])||!hash_equals($row['user_handle'],$i['user_handle']))throw new RuntimeException('ログイン状態が変更されました。発行し直してください。');
         return $u;
@@ -244,7 +245,7 @@ final class PasskeyService {
     public function transferRegistration(): array {
         $u=$this->transferUser();$grant=$this->ctl->get_session('passkey_device_grant');
         $row=$this->repo->transfers->get((int)$grant['id']);
-        return ['label'=>$this->keyLabel($u),'expires'=>(int)$row['expires']];
+        return ['label'=>$this->keyLabel($u),'expires'=>min((int)$row['expires'],(int)$grant['expires'])];
     }
     public function loginOptions(): object {
         $w=$this->webauthn(); $a=$w->getGetArgs([],120,true,true,true,true,true,true);
@@ -298,7 +299,7 @@ final class PasskeyService {
     public function rememberVerifiedPasskey(array $u): void {
         if ($this->verifiedKeyId === null) throw new RuntimeException('パスキー認証が必要です。');
         $identity=$this->repo->identity((int)$u['id']);
-        $this->ctl->set_session('passkey_confirm', ['kind'=>'passkey','key_id'=>$this->verifiedKeyId,'user_id'=>(int)$u['id'],'epoch'=>$identity['epoch'],'expires'=>time()+300]);
+        $this->ctl->set_session('passkey_confirm', ['kind'=>'passkey','key_id'=>$this->verifiedKeyId,'user_id'=>(int)$u['id'],'epoch'=>$identity['epoch'],'expires'=>time()+300,'registration_expires'=>time()+self::REGISTRATION_TTL]);
     }
     public function confirmPasskey($credential): void {
         $u=$this->authenticate($credential,'confirm');
