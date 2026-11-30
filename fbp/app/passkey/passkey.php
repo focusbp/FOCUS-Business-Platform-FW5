@@ -24,7 +24,8 @@ class passkey {
         } catch(Throwable $e) {
             $ctl->res_redirect($ctl->get_APP_URL('login','page'));return;
         }
-        if(in_array($ctl->get_session('passkey_authentication_method'),['onetimecode','managed_master'],true))self::json(['passkey_menu_allowed'=>true]);
+        if(!PasskeyConfig::menuEnrollmentRequired($ctl)
+            || in_array($ctl->get_session('passkey_authentication_method'),['onetimecode','managed_master'],true))self::json(['passkey_menu_allowed'=>true]);
         $i=$s->repo->identity((int)$u['id']);
         foreach($s->repo->active((int)$u['id'],$s->config['rp_id']) as $key){
             if(hash_equals($i['user_handle'],(string)$key['user_handle']))self::json(['passkey_menu_allowed'=>true]);

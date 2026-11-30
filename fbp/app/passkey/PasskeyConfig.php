@@ -1,5 +1,11 @@
 <?php
 final class PasskeyConfig {
+    /** Temporary application opt-out for the left-menu prompt only; no UI setting. */
+    public static function menuEnrollmentRequired(Controller $ctl): bool {
+        $file = $ctl->dirs->appdir_user . '/passkey/menu_enrollment.php';
+        return !is_file($file) || (require $file) !== false;
+    }
+
     public static function load(Controller $ctl): array {
         $file = dirname(__DIR__, 3) . '/classes/app/passkey/config.php';
         if (!is_file($file)) throw new RuntimeException('パスキーは現在利用できません。');

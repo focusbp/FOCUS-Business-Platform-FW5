@@ -235,6 +235,7 @@ class base {
         $ctl->assign('passkey_menu_check','');
         if(realpath($ctl->dirs->get_class_dir('login'))!==realpath($ctl->dirs->appdir_fw.'/login'))return;
         require_once __DIR__.'/../passkey/PasskeyService.php';
+        if (!PasskeyConfig::menuEnrollmentRequired($ctl)) return;
         $s=new PasskeyService($ctl);
         $ctl->assign('passkey_menu_check',$ctl->get_APP_URL('passkey','menu_status'));
         $ctl->assign('passkey_menu_csrf',$s->csrf());
