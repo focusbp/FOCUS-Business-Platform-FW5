@@ -1,4 +1,6 @@
 <?php
+final class PasskeyHostNotAllowedException extends RuntimeException {}
+
 final class PasskeyConfig {
     /** Temporary application opt-out for the left-menu prompt only; no UI setting. */
     public static function menuEnrollmentRequired(Controller $ctl): bool {
@@ -16,8 +18,11 @@ final class PasskeyConfig {
         $config = $all[$test ? 'test' : 'production'] ?? [];
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         // No forwarded-host trust and no ports/paths accepted from the request.
-        if (!preg_match('/^[a-z0-9.-]+$/D', $host) || !in_array($host, $config['hosts'] ?? [], true)) {
-            throw new RuntimeException('このサイトではパスキーを利用できません。');
+        if (!preg_match('/^[a-z0-9.-]+$/D', $host)) {
+            throw new PasskeyHostNotAllowedException('アクセス先のホスト名が不正です。');
+        }
+        if (!in_array($host, $config['hosts'] ?? [], true)) {
+            throw new PasskeyHostNotAllowedException($host . 'は許可ホストに登録されていません。');
         }
         $directTls = in_array(strtolower((string)($_SERVER['HTTPS'] ?? $_SERVER['REDIRECT_HTTPS'] ?? '')), ['on','1'], true);
         // TLS ends at the configured private gateway; never infer trust from a client header.

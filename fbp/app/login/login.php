@@ -578,6 +578,22 @@ class login {
         if ($authentication === 'onetimecode' && (!class_exists('OnetimecodeService', false) || !OnetimecodeService::hasGrant($ctl, (int)$user['id']))) {
             throw new RuntimeException('One-time login grant required.');
         }
+        // Validate the RP before creating a login session or remember-me cookies.
+        if (!$codeLogin && $authentication !== 'remember') {
+            try {
+                $config = PasskeyConfig::load($ctl);
+            } catch (PasskeyHostNotAllowedException $e) {
+                $ctl->assign('login_id', $login_id);
+                $ctl->assign('password', '');
+                $ctl->assign('err_password', $e->getMessage());
+                if ($ctl->POST('_call_from') === 'appcon') {
+                    $ctl->reload_area('#form', $ctl->fetch('form.tpl'));
+                } else {
+                    $ctl->display('login.tpl');
+                }
+                return;
+            }
+        }
 		// Read current identity only after opening all participating FFM databases.
         $repository = new PasskeyRepository($ctl);
         $fresh = $repository->users->get((int)$user["id"]);
@@ -628,7 +644,6 @@ class login {
         $ctl->set_session('passkey_registration',null);
         if ($authentication==='password') (new PasskeyService($ctl))->rememberRegistrationLogin($password);
 		if (!$codeLogin && $authentication!=='remember') {
-            $config = PasskeyConfig::load($ctl);
             $registered = array_filter($repository->active((int)$user['id'], $config['rp_id']),
                 static fn($key) => hash_equals($identity['user_handle'], (string)$key['user_handle']));
             if (!$registered) {
