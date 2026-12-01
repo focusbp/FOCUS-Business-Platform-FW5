@@ -19,6 +19,7 @@ description: Manage scheduled jobs with cron_list/add/edit/delete and verify per
 - `cron` は `cron_expression` ではなく、`min / hour / day / month / weekday` の配列項目で登録する。
 - 実行対象は `class_name + function_name` で決まる。
 - 定義反映後は `cron_set()` が必要。
+- 実行結果はリリース対象のcron定義と分離した `cron_runtime/logs` に保存する。固定fmtと保存先解決用 `cron_runtime` クラスを一緒に配置し、管理画面では定義に履歴を重ねて表示する。
 - `app-xxx` の本番リリースでは release 対象の `cron` 定義が反映され、本番側の cron 設定も自動更新される。通常は本番で別途 `cron_set()` を手動実行しない。
 
 ## constraints

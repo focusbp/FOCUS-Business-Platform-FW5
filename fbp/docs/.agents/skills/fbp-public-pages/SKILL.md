@@ -374,6 +374,7 @@ private function assign_news_list(Controller $ctl) {
 - 設定後は管理メニューのリンク先だけでなく、リンク先URLがLP本文を返すことまで確認する。
 
 ## constraints
+- 開発パネルの `public_assets` はログイン必須の管理機能としてadminチャネルに分類する。公開配信の `public_asset_media` はpublicチャネルを維持し、管理側の認証・CSRFを回避しない。
 - 公開導線でも `_buttons_prompt_form.tpl` の allowlist に従う。
 - エラー時に `show_multi_dialog()` 再実行や `reload_area()` で再描画しない。
 - 公開側の表示は file/image に限らず `fields_view_direct` を優先する。
