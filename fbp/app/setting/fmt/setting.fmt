@@ -89,3 +89,4 @@ gmo_aozora_auth_method,30,T
 gmo_aozora_scope,256,T
 gmo_aozora_sunabar_access_token,128,T
 url_format,1,N
+smtp_test_mail_log_dir,1024,T

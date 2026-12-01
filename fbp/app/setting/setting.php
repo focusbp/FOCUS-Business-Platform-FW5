@@ -129,7 +129,7 @@ class setting {
 			$to = $setting["smtp_email_test"];
 			try {
 				$ctl->send_mail_string($setting["smtp_from"], $to, "TEST", "This is test mail from setting.\n" . $_SERVER["HTTP_HOST"], null, true);
-				$ctl->show_notification_text("Success!");
+				$ctl->show_notification_text($ctl->testserver() ? "Test server: saved to mail log (not sent)." : "Success!");
 				return;
 			} catch (Throwable $e) {
 				$ctl->show_notification_text($e->getMessage(), 8, "#D14343", "#FFF", 16, 920);
@@ -187,6 +187,8 @@ class setting {
 		require_once __DIR__.'/../../lib/gmo_aozora/Configuration.php';
 		$values = \gmo_aozora\Configuration::validate($values);
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
+        require_once __DIR__.'/../../lib/TestMailLog.php';
+        $values = TestMailLog::validateSetting($values);
         require_once __DIR__.'/../../lib/routing/RoutingManager.php';
         \FBP\Routing\RoutingManager::validate(array_replace($this->ffm->get(1) ?: [], $values), $ctl->dirs->classdir);
         if (array_key_exists('url_format', $values) || array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values) || array_key_exists('rewrite_rule_root', $values) || array_key_exists('rewrite_rule_function', $values)) {

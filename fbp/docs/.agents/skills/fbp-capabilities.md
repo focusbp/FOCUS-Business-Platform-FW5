@@ -50,7 +50,7 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | 旧公開URLの転送・404 | 標準対応 | システム設定で公開ホストと旧パスCSVを指定。RewriteRouterがGET/HEADを301転送し、未登録パスは既存404ハンドラーへ渡す。rewrite/settingsは本番リリース対象で本番直接更新を禁止。通常の設定保存では未変更の実効転送設定とCRLF/LFだけの差を変更扱いにせず、実変更の拒否を維持する（2026-11-25、設定保存29項目・定義保護101拒否操作で検証）。公開トップは新規作成時public_pages/page。カスタム404はページ要求に限定し、素材要求による管理メニュー初期表示の上書きを防止（2026-12-01、30項目と実ブラウザーで確認）。Webサーバーが直接配信する静的ファイルは対象外 | fbp-public-pages、docs/rewrite-router.md |
 | 公開ページ・公開フォーム・埋込み | 追加開発 | 本人性・閲覧権限・URL設計を確認。管理画面の認証迂回を作らない。公開アセット管理はadminチャネル、素材配信はpublicチャネルに分離（2026-12-01、18項目と実ブラウザーで確認） | fbp-public-pages、fbp-embed_app |
 | 簡易電子契約（2名のPDF承認） | 追加開発／検証済みサンプル | 管理画面の標準一覧・user由来の自分情報・相手の氏名/メール・PDF1件・最終確認で登録・双方メール認証と承認・証跡ZIP。承認URL10日、公開取得3日、管理側取得。SMTPは導入先設定、検証は模擬メール | fbp-app-samples/simple-electronic-contract、fbp-standard-screen、fbp-dialog、fbp-public-pages |
-| メール送信・確認コード | 標準対応／追加開発 | テンプレート・宛先・送信許可・検証条件に従う。基本画面での標準メール初期化は開発環境のみ、本番は未登録でも定義を書き込まず表示を継続 | fbp-send_email、fbp-email-confirm-dialog |
+| メール送信・確認コード | 標準対応／追加開発 | testserver=trueのController送信4メソッドは実送信せず、SMTP欄のテスト専用ログディレクトリへ本文等をJSON保存。未設定はアプリログ領域。本番判定は通常送信。SMTP認証情報は記録しない。基本画面での標準メール初期化は開発環境のみ、本番は未登録でも定義を書き込まず表示を継続 | fbp-send_email、fbp-email-confirm-dialog |
 | ローカル作業から「私宛にメール」 | 条件付き | ユーザーの明示的な送信依頼で、important@soshiki-kaikaku.comへ送信。AIが会話に応じて件名・本文を作成し、既存sendmail.shを使用。アプリのメール送信機能とは別 | local-mail-me（Skill検証済み、送信経路は既存実装） |
 | POP／IMAP受信処理 | 条件付き | 受信実行とサーバー側削除の許可を分ける。開発パネルの受信ポート保存では1〜65535の範囲チェックを行わず、0も保存可 | fbp-receive-mail、app/setting/setting.php |
 | 定期処理・webhook・LINE連携 | 標準対応／追加開発 | 登録設定・本人との紐付け・外部送信許可が必要。cron定義はテスト変更→リリースで反映。実行履歴はcron_runtime/logsへ分離し、固定fmtと保存先クラスを配置。定期実行タブの表示を実ブラウザーで確認（2026-12-01） | fbp-cron、fbp-webhook |

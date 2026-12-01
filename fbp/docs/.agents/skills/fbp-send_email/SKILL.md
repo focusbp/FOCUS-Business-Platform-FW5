@@ -16,7 +16,7 @@ description: Configure email_format templates and implement prepared-format emai
 1. `email_format` を作成または更新。
 2. 置換キーを検証。
 3. 送信処理から `send_mail_prepared_format` を呼び出す。
-4. テスト送信で件名・本文・宛先を確認。
+4. テストサーバーでは実送信せず、メールログで件名・本文・宛先を確認。
 
 ## attachments
 - 添付ファイルは従来どおり保存パス文字列で指定できる。この場合、メール上の添付名は保存ファイル名（例: `upload_file_17`）になる。
@@ -25,5 +25,9 @@ description: Configure email_format templates and implement prepared-format emai
 - `path` は `classes/data/upload/` 配下の保存パスを指定する。絶対パスやURLは渡さない。
 
 ## constraints
-- 実運用アドレスへの誤送信を防ぐため、検証環境では宛先を固定化する。
+- `$ctl->testserver()` が真の場合、`send_mail`・`send_mail_text`・`send_mail_string`・`send_mail_prepared_format` はSMTPへ接続せず、展開済みのメール内容をJSONに保存する。送信を許可する例外オプションはない。通常の戻り値nullを維持し、送信後のアプリ処理は続く。テンプレートの検証・展開は通常どおり行う。
+- SMTP設定の「メールログディレクトリ（テストサーバー用）」は `smtp_test_mail_log_dir`。絶対パスで指定、未設定は `classes/log/mail_log`。本番判定時はこの値を使用せず、通常の送信を行う。環境別settingのため通常のアプリrelease対象データに含めない。
+- 1通1JSON、UTC日時と乱数のファイル名。status=suppressed_testserver、sent=false、from/to、BCC区分、subject/body、添付メタデータ、sensitive、呼出クラスを記録。SMTP認証情報と添付本体は保存しない。sensitiveの本文もローカルの非公開ログには保存するが、従来どおりブラウザーのconsoleには表示しない。
+- ログはディレクトリ0700・ファイル0600で作成し、HTTPアクセスを禁止する。原則としてWeb公開領域外を指定する。AIによる検証用に読む場合も本文中の個人情報・確認コードを回答やリポジトリへ転記しない。保存失敗は例外にし、SMTP送信へ切り替えない。
+- 設定画面のテストメール操作もテストサーバーではログ保存だけ行い、未送信と表示する。PHPのmail()やアプリ独自SMTPなどControllerを通らない処理はこの制御の対象外。
 - 本文や件名で日付/日時/年月を PHP 直書きする場合は `$ctl->create_ValueFormatter()` を使う。HTML helper の代替としては使わない。

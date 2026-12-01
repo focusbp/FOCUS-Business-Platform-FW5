@@ -2862,7 +2862,7 @@ class Controller_class implements Controller {
 	function send_mail_prepared_format($to, $format_key, $attachment_files = null, $default_subject = "", $default_template = null, array $options = []) {
 
 		$setting = $this->get_setting();
-		if (empty($setting["smtp_from"])) {
+		if (!$this->testserver() && empty($setting["smtp_from"])) {
 			throw new Exception("You must set Mail Address (for from) on the setting.");
 		}
 
@@ -2968,6 +2968,25 @@ class Controller_class implements Controller {
 		$this->console_log("To:" . $to_log);
 		$this->console_log("Subject:" . $subject);
 		if (empty($options["sensitive"])) $this->console_log($body);
+
+		// テストサーバーのメール送信禁止: all send_mail* entry points converge here.
+		// Capture the rendered mail before loading SMTP or reading attachments; no bypass option.
+		if ($this->testserver()) {
+			require_once __DIR__ . '/TestMailLog.php';
+			$setting = $this->get_setting();
+			$name = TestMailLog::save(TestMailLog::directory($setting, $this->dirs->logdir), [
+				'from' => $from ?? ($setting['smtp_from'] ?? null),
+				'to' => $to,
+				'recipient_type' => is_array($to) ? 'bcc' : 'to',
+				'subject' => $subject,
+				'body' => $body,
+				'attachments' => $this->normalize_mail_attachment_files($attachment_files),
+				'sensitive' => !empty($options['sensitive']),
+				'class' => $this->get_classname(),
+			]);
+			$this->console_log('TEST MAIL: not sent; saved to mail_log/' . $name);
+			return;
+		}
 
 		require_once(dirname(__FILE__) . '/../lib_ext/phpmailer/PHPMailer.php');
 		require_once(dirname(__FILE__) . '/../lib_ext/phpmailer/Exception.php');

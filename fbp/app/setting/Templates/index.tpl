@@ -250,7 +250,7 @@
 				<div class="setting_tab_inner">
 					<table class="setting_detail_table">
 						<tr>
-							<th rowspan="7">{t key="setting.mail_server_setting"}</th>
+							<th rowspan="8">{t key="setting.mail_server_setting"}</th>
 							<td>{t key="setting.mail_address_from"}</td>
 							<td><input type="text" name="smtp_from" value="{$setting.smtp_from}"></td>
 						</tr>
@@ -278,6 +278,10 @@
 							<td>{t key="setting.email_for_testing"}</td>
 							<td><input type="text" name="smtp_email_test" value="{$setting.smtp_email_test}"></td>
 						</tr>
+                        <tr>
+                            <td>メールログディレクトリ（テストサーバー用）</td>
+                            <td>{fields_form_direct field_group=[['parameter_name'=>'smtp_test_mail_log_dir','parameter_title'=>'','type'=>'text','validation'=>0,'parameter_description'=>'']] data=$setting item_margin_top="0px"}<small>絶対パスで指定します。空欄はアプリのログ領域を使用します。テストサーバーでは実送信せず、本文を含むログを保存します。</small></td>
+                        </tr>
 					</table>
 					<div class="setting_tab_actions">
 						<button class="ajax-link lang" data-class="setting" data-function="update" data-form="setting_form" data-send_test_mail="1">{t key="setting.submit_and_send_test_mail"}</button>

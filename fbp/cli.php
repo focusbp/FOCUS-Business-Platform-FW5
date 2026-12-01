@@ -59,6 +59,7 @@ include("interface/Controller.php");
 include("lib/Controller_class.php");
 require_once __DIR__ . "/lib/SingleRecordScreen.php";
 require_once __DIR__ . "/lib/NoteName.php";
+require_once __DIR__ . "/lib/TestMailLog.php";
 require_once __DIR__ . "/lib/RecordIdentifier.php";
 include("lib/I18nSimple.php");
 include("interface/CodegenActionInterface.php");
@@ -505,7 +506,7 @@ function cli_initial_project_setup_public_page(Dirs $dir, string $root_class, st
 }
 
 function cli_initial_project_setup(Dirs $dir, array $data): array {
-	$data = ProjectEndpoints::validate($data);
+	$data = TestMailLog::validateSetting(ProjectEndpoints::validate($data));
 	cli_prepare_setting($dir);
 
 	$appcode = cli_initial_project_setup_value($data, "appcode");
@@ -620,6 +621,8 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 	$setting["smtp_password"] = $smtp_password;
 	$setting["smtp_secure"] = $smtp_secure;
 	$setting["smtp_email_test"] = $smtp_email_test;
+    $mailLog = TestMailLog::validateSetting(['smtp_test_mail_log_dir' => cli_initial_project_setup_value($data, 'smtp_test_mail_log_dir')]);
+    $setting['smtp_test_mail_log_dir'] = $mailLog['smtp_test_mail_log_dir'];
 	$setting["lang_default"] = I18nSimple::get_legacy_lang_code_from_setting($setting);
 
 	$setting_list = $ffm_setting->select("id", $setting["id"]);
@@ -2313,7 +2316,7 @@ if ($command === "setting_edit") {
     }
 
 	try {
-		$data = ProjectEndpoints::validate($data);
+		$data = TestMailLog::validateSetting(ProjectEndpoints::validate($data));
 	} catch (InvalidArgumentException $e) {
 		fwrite(STDERR, $e->getMessage() . "\n");
 		exit(1);
