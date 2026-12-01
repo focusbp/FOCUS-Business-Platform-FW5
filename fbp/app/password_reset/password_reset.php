@@ -200,6 +200,13 @@ class password_reset {
         try {
             $token=trim((string)($ctl->GET('token')??$ctl->POST('token')));
             (new PasskeyService($ctl))->prepareRecovery($token);
+            // A first visit has no rendered page to establish windowID in JavaScript.
+            // Bind the server-selected window before redirecting the enrollment grant.
+            $window=(string)$ctl->get_windowcode();
+            if (!preg_match('/^WID_[A-Za-z0-9._-]+$/D',$window)
+                || !setcookie('windowID',$window,['expires'=>0,'path'=>cookie_path(),'secure'=>true,'httponly'=>false,'samesite'=>'Lax'])) {
+                throw new RuntimeException('登録画面のセッションを開始できませんでした。');
+            }
             $ctl->res_redirect($ctl->get_APP_URL('passkey','page',['view'=>'recovery']));
         } catch(Throwable $e) {
             $ctl->assign('err_token','登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');

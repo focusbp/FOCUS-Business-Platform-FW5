@@ -110,6 +110,7 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 ## 再設定URLから直接パスキー登録する選択動作
 
 - 共通ユーザー管理の「パスキー再設定」は、メールアドレス入力やメール作成を挟まず、専用 `password_reset::passkey_token_page` の再設定URLを発行する。表示は `fbp-dialog` のURL表示・コピーのテンプレートを使う。有効期間は3日、再発行で旧URLは無効。無効ユーザーとパスワード認証停止中のユーザーには発行しない。URL閲覧だけで旧鍵・セッションを失効させない。
+- 初めてのサイトへ届いた登録URLはwindowID Cookieがない状態で検証する。登録用grantを保存してHTTPリダイレクトする前に、Controllerが選んだ正規のwindow IDをアプリ範囲のSecure・SameSite=Lax・セッションCookieへ保存する。windowIDは既存JavaScriptが読むためHttpOnlyにせず、PHP認証セッションCookieとは区別する。描画後のJavaScriptだけにCookie確立を任せると、リダイレクト先でgrantを見失う。専用検証アプリのtests/passkey/reset-first-visit-browser.cjsは実FBP入口でCookieなし→登録→パスキーログイン→URL再利用拒否を確認する。
 - 既存の招待・メールURL `token_page` は、アプリの `classes/app/password_reset/token_enrollment.php` が厳密なtrueを返す配置で直接登録になる。独自認証・ユーザーDSPとの互換性を確認してから選択する。未配置では既存の再設定動作を維持する。専用 `passkey_token_page` は共通認証向けのパスキー登録入口で、この設定に依存しない。
 - 有効な再設定URLのGETは登録専用の30分の情報（URL自体の残存期限が短ければそちら）を保持してトークンなしURLへ転送するだけで、ログイン・URL消費・旧鍵失効を行わない。登録専用情報はユーザー、トークンハッシュ、epoch、RP、originと生成予定のuser_handleへ束縛する。通常の鍵管理・ログインには流用しない。リンク再表示では未完了challengeを破棄する。
 - WebAuthn作成の検証後にのみ、URL消費→旧鍵と旧セッションの失効→新鍵保存を行う。全参加FFMを先に開き、排他中にURLと本人状態を再判定する。中途失敗は安全側へ倒す。パスワードは変更せず、登録完了後は実パスキーログインを行う。パスワード停止中のURL復旧は禁止を維持。
