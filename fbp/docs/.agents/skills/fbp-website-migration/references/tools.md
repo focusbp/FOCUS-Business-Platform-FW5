@@ -6,6 +6,7 @@ Skillディレクトリからの例。出力先と取得元は案件へ合わせ
 python3 scripts/website_migration_collect.py https://example.org/ --output /work/capture
 python3 scripts/website_migration_collect.py https://example.org/ --output /work/capture --resume
 python3 scripts/website_migration_collect.py https://example.org/ --output /work/capture --resume --retry-failed
+python3 scripts/website_migration_collect.py https://example.org/ --output /work/capture --summary-only
 python3 scripts/website_migration_collect.py https://example.org/ --output /work/capture --allow-asset-host cdn.example.org --wp-type works
 python3 scripts/website_migration_prepare.py --capture /work/capture --output /work/prepared
 python3 scripts/website_migration_prepare.py --wxr /work/source.xml --uploads-zip /work/uploads.zip --post-type works=post --output /work/prepared
@@ -15,6 +16,14 @@ python3 scripts/website_migration_verify.py --manifest /work/prepared/migration.
 Python 3.10以上。sourceは公開HTTP/HTTPS URLだけ。認証ヘッダー・Cookie・プロキシ資格情報を利用せずGETのみ送る。認証/変更用クエリ、管理画面、未承認ホスト、非公開IPを拒否し、確認済みIPへ接続する。リダイレクト先も範囲確認する。ローカルテスト等を明示した場合だけ--allow-privateを使う。
 
 collectの上限は--max-pages/--max-assets/--max-records/--max-requests/--max-bytes/--max-total-bytes、間隔は--delay、通信時間は--timeout。既定は200ページ・2000素材・5000API項目・3000通信・1応答25MiB・1実行500MiB。robotsのCrawl-delayが大きい場合はそちらを優先する。再開は範囲と方式を固定し、上限は増やせる。原本改変時は再開を拒否する。
+
+ページ・API・サイトマップを素材より先に処理する。素材はContent-Typeでも判定し、拡張子のない画像等をページ件数へ混ぜない。観測した転送先・aliasesは同じ取得原本へ対応付け、既取得の転送先をキューから重複取得しない。異なるURLの原本を内容ハッシュだけで同一ページとは扱わない。
+
+既定で8MiBを超える素材は`deferred`へ保留し、他の収集を続ける。`--large-asset-bytes`で閾値を指定できる。Content-Lengthがあれば本文取得前に判定し、長さ不明・gzipでは読み込み中にも上限を確認する。大容量素材を取得する段階では、同じ取得範囲を指定して`--resume --include-deferred`を使い、必要なら`--max-bytes`と`--max-total-bytes`を明示する。この実行でも通常の通信量・robots・429制御は維持する。保留が残れば`complete=false`で、prepareにも欠落素材として残る。
+
+`--resume --retry-failed`は通信失敗やHTTP 408/5xx等の再試行可能なエラーだけを再取得する。404/410はリンク切れとして残し、取得元修正後に必要な場合だけ`--resume --retry-missing`で再確認する。認証・robots等の拒否は自動再試行しない。旧形式のエラー文字列も分類する。404を記録から消したり、未対応のまま完了扱いにはしない。
+
+収集終了時に`summary.json`と標準出力へ、種類別件数・欠落/再試行対象・保留数・ホスト別の外部素材/外部リンクの除外を出力する。`--summary-only`は既存captureを読み、通信・原本/工程更新なしで要約を表示する。外部素材は見た目や動作への影響を確認し、取得範囲の追加は合意に従う。notesは過去の停止理由を含む。
 
 HTTP 429では実行を停止してキューを残す。相手の待機条件を確認してから再開し、上限回避や連続再試行をしない。HTTP charsetやHTMLの宣言から日本語の文字コードを判定し、文字化け候補はレビューへ残す。
 
@@ -31,7 +40,8 @@ PlaywrightとChromeを利用できるラッパーを指定する。ブラウザ�
 
 | ファイル | 内容 |
 |---|---|
-| capture/capture.json | fbp.website.capture v1。URL/最終URL・取得日時・種別・MIME・status・SHA・参照先・pending/errors/excluded |
+| capture/capture.json | fbp.website.capture v1。URL/最終URL・aliases・取得日時・種別・MIME・status・SHA・参照先・pending/errors/excluded/deferred。旧captureも読取り可能 |
+| capture/summary.json | 種類別件数、エラー分類・再試行対象数、保留数、外部素材/リンク等の除外一覧 |
 | capture/objects/<hash>.bin | 取得バイト列。原本として保持しWeb配信しない |
 | prepared/migration.json | fbp.website.migration v1。articles/media/supporting_assets/missing_assets/counts/review |
 | prepared/media/ | 内容からPNG/JPEG/GIF/WebP/PDFと判定。取込み時はさらにfinfo照合 |
@@ -40,6 +50,8 @@ PlaywrightとChromeを利用できるラッパーを指定する。ブラウザ�
 | prepared/field-capacities.json | 元データ各項目の最大UTF-8バイト数。ノート設計ではこれを下回らず、将来の編集余地も確保する |
 
 WXRはpost/pageが既定。追加型は--post-type 元の型=postまたはpage。uploadsはディレクトリ/ZIPに対応し、公開prefixを推定できなければ--uploads-base-urlを指定する。未参照素材も保持するが公開可否不明のものは非公開候補。ZIPのパストラバーサル・リンク・重複・容量超過を拒否する。
+
+captureからのprepareは、API記事を優先し、APIにない取得済みHTMLページもレビュー用snapshotとして加える。取得時に観測したURL・転送先・aliasesで重複を照合し、同一ページの描画後DOMがあればそちらを優先する。HTML全体を本文として公開してよいという意味ではなく、snapshotは共通部分の分離・本文抽出・サニタイズが必要。URLのクエリや別ページを一律にまとめない。
 
 articlesの項目はexternal_key、original_url、source_type、source_status、kind、slug、title、status(0/1)、published_at(UTC epoch/0)、categories、body_html、asset_urls、featured_media_url、snapshot、record_hash。日付不明は0で表示側は空欄、futureで日時不明なら公開候補にしない。
 

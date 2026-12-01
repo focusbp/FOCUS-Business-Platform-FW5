@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urljoin, urlsplit, urlunsplit, urlencode, parse_qsl
 import xml.etree.ElementTree as ET
 
-from migration_common import (PublicHTTP, FetchError, BudgetError, normalize, host_name, safe_label,
+from migration_common import (PublicHTTP, FetchError, BudgetError, DeferredAsset, asset_mime, error_details, capture_summary, normalize, host_name, safe_label,
     atomic_json, now, digest, read_json, load_object, mime_of, decode, encoding_of, html_inventory, css_links)
 
 
@@ -43,20 +43,36 @@ class Collector:
                               documents=[], errors=[], excluded=[], pending=[], notes=[], complete=False)
         self.http = PublicHTTP(hosts, args.allow_asset_host, delay=args.delay, timeout=args.timeout,
                                max_bytes=args.max_bytes, max_total=args.max_total_bytes,
-                               max_requests=args.max_requests, allow_private=args.allow_private)
-        self.queue = deque(self.state['pending'])
-        self.seen = {d['url'] for d in self.state['documents']}
+                               max_requests=args.max_requests, allow_private=args.allow_private,
+                               max_asset_bytes=None if getattr(args, 'include_deferred', False) else getattr(args, 'large_asset_bytes', 8*1024*1024))
+        pending = self.state['pending']
+        self.queue = deque(q for q in pending if q['kind'] != 'asset')
+        self.asset_queue = deque(q for q in pending if q['kind'] == 'asset')
+        self.seen = {u for d in self.state['documents'] for u in [d['url'], d['final_url']] + d.get('aliases', [])}
         self.seen |= {d['url'] for d in self.state['errors']}
-        self.queued = {q['url'] for q in self.queue}
+        self.state.setdefault('deferred', [])
+        self.seen |= {u for d in self.state['deferred'] for u in (d['url'], d.get('final_url', d['url']))}
+        self.queued = {q['url'] for q in pending}
         self.api_roots = set(self.state.get('api_roots', []))
         self.sitemaps = set()
         self.stopped = False
         self.bridge_lock = threading.RLock()
-        if args.retry_failed:
-            failed = self.state['errors']; self.state['errors'] = []
-            for row in failed:
+        retained = []
+        for row in self.state['errors']:
+            category, retryable = error_details(row)
+            retry = (args.retry_failed and retryable) or (getattr(args, 'retry_missing', False) and category == 'missing')
+            if retry:
+                # Error responses are evidence, not successful cached downloads.
                 self.seen.discard(row['url']); self.enqueue(row['url'], row['kind'])
-        if not self.state['documents'] and not self.queue:
+            else: retained.append(row)
+        self.state['errors'] = retained
+        if getattr(args, 'include_deferred', False):
+            deferred = self.state['deferred']; self.state['deferred'] = []
+            for row in deferred:
+                self.seen.discard(row['url']); self.seen.discard(row.get('final_url', row['url']))
+            for row in deferred:
+                self.enqueue(row['url'], row['kind'])
+        if not self.state['documents'] and not self.queue and not self.asset_queue:
             self.enqueue(self.start, 'page')
             origin = urljoin(self.start, '/')
             for path in ['sitemap_index.xml', 'wp-sitemap.xml', 'sitemap.xml', 'feed/']:
@@ -64,7 +80,7 @@ class Collector:
             if args.wordpress != 'off': self.api(urljoin(origin, 'wp-json/'))
 
     def save(self):
-        self.state.update(updated_at=now(), pending=list(self.queue), api_roots=sorted(self.api_roots),
+        self.state.update(updated_at=now(), pending=list(self.queue)+list(self.asset_queue), api_roots=sorted(self.api_roots),
                           requests_this_run=self.http.requests, bytes_this_run=self.http.total)
         atomic_json(self.manifest, self.state)
 
@@ -78,9 +94,9 @@ class Collector:
             self.exclude(safe_label(url), kind, 'non-public/credential/action URL'); return
         if url in self.seen or url in self.queued: return
         # Bound discovery as well as downloads; leave an explicit coverage note.
-        if len(self.queue) >= self.args.max_requests * 4:
+        if len(self.queue) + len(self.asset_queue) >= self.args.max_requests * 4:
             self.stopped = True; self.exclude(safe_label(url), kind, 'discovery queue limit'); return
-        self.queue.append(dict(url=url, kind=kind)); self.queued.add(url)
+        (self.asset_queue if kind == 'asset' else self.queue).append(dict(url=url, kind=kind)); self.queued.add(url)
 
     def exclude(self, url, kind, reason):
         entry = dict(url=url, kind=kind, reason=reason)
@@ -99,6 +115,20 @@ class Collector:
             else:self.enqueue(root.rstrip('/') + '/wp/v2/' + name + '?per_page=100&page=1', 'api')
 
     def capture(self, requested, kind, response, rendered=False):
+        requested_kind = kind
+        if kind == 'page' and asset_mime(mime_of(response)):
+            kind = 'asset'
+        existing = next((d for d in self.state['documents'] if d['final_url'] == response['url']
+                         and d.get('rendered', False) == rendered and d['status'] == response['status']), None)
+        if existing and existing['sha256'] == digest(response['body']) and existing.get('discovery_complete', True):
+            if requested != existing['url'] and requested not in existing.setdefault('aliases', []):
+                existing['aliases'].append(requested)
+            self.seen.update((requested, response['url']))
+            return existing
+        if existing and existing.get('discovery_complete') is False:
+            self.state['documents'].remove(existing)
+        if kind == 'asset' and len({d['final_url'] for d in self.state['documents'] if d['kind'] == 'asset'}) >= self.args.max_assets:
+            raise BudgetError('Asset count limit reached')
         body = response['body']; sha = digest(body)
         relative = 'objects/' + sha + '.bin'
         target = self.root / relative
@@ -111,12 +141,15 @@ class Collector:
         doc = dict(url=requested, final_url=response['url'], kind=kind, status=response['status'],
                    mime=mime_of(response), object=relative, sha256=sha, bytes=len(body), fetched_at=now(),
                    rendered=rendered)
+        if requested_kind != kind: doc['requested_kind'] = requested_kind
         if any(s in doc['mime'] for s in ('html','xml','json','text/')):doc['encoding']=encoding_of(response)
         if 'x-wp-totalpages' in response['headers']: doc['wp_total_pages'] = response['headers']['x-wp-totalpages']
         self.state['documents'].append(doc)
-        self.seen.add(requested)
+        self.seen.update((requested, response['url']))
         if response['status'] == 200:
-            text=decode(response)
+            doc['discovery_complete'] = False
+            textual = any(s in doc['mime'] for s in ('html','xml','json','text/','javascript'))
+            text=decode(response) if textual or kind in ('api','sitemap') else ''
             if kind=='sitemap' and body.startswith(b'\x1f\x8b'):
                 expanded=gzip.GzipFile(fileobj=io.BytesIO(body)).read(self.args.max_bytes+1)
                 if len(expanded)>self.args.max_bytes:raise BudgetError('Expanded sitemap byte limit reached')
@@ -126,7 +159,14 @@ class Collector:
             self.discover(doc,text)
             if self.args.wordpress!='off':
                 for root in re.findall(r'<([^>]+)>\s*;\s*rel=["\x27]https://api\.w\.org/',response['headers'].get('link','')):self.api(root)
+            doc['discovery_complete'] = True
         return doc
+
+    def defer(self, requested, error):
+        entry = dict(url=requested, final_url=error.url, kind='asset', reason='large_asset',
+                     observed_bytes=error.size, limit_bytes=error.limit)
+        if not any(d['url'] == requested for d in self.state['deferred']): self.state['deferred'].append(entry)
+        self.seen.update((requested, error.url))
 
     def discover(self, doc, text):
         url, kind = doc['final_url'], doc['kind']
@@ -206,7 +246,9 @@ class Collector:
                     self.send_response(200); self.end_headers(); self.wfile.write(encoded)
                 except Exception as error:
                     with owner.bridge_lock:
-                        if isinstance(error, BudgetError):
+                        if isinstance(error, DeferredAsset):
+                            owner.defer(target, error)
+                        elif isinstance(error, BudgetError):
                             owner.stopped=True
                             if isinstance(data,dict) and data.get('url'): owner.enqueue(data['url'],kind)
                             owner.state['notes'].append('Browser request/asset budget reached')
@@ -237,14 +279,16 @@ class Collector:
 
     def run(self):
         self.state['complete'] = False
-        while self.queue:
-            item = self.queue.popleft(); self.queued.discard(item['url'])
+        while self.queue or self.asset_queue:
+            active_queue = self.queue if self.queue else self.asset_queue
+            item = active_queue.popleft(); self.queued.discard(item['url'])
             if item['url'] in self.seen and not item.get('retry'): continue
             collected={d['url'] for d in self.state['documents'] if d['kind'] == item['kind'] and not d.get('rendered')}
             count = len(collected)
             limit = {'page':self.args.max_pages, 'asset':self.args.max_assets, 'api':self.args.max_requests, 'sitemap':30}[item['kind']]
             if count >= limit and item['url'] not in collected:
-                self.queue.appendleft(item); self.queued.add(item['url']); self.stopped=True; break
+                active_queue.appendleft(item); self.queued.add(item['url']); self.stopped=True; break
+            response = None
             try:
                 response = self.http.fetch(item['url'], item['kind'])
                 if response['status'] in (401,403,429): raise FetchError('Access denied/rate limited; no bypass attempted')
@@ -255,22 +299,30 @@ class Collector:
                     self.browser(response['url'])
                 for parser in self.http.robots.values():
                     for sitemap in parser.site_maps() or []: self.enqueue(sitemap,'sitemap')
+            except DeferredAsset as error:
+                self.defer(item['url'], error)
             except BudgetError as error:
                 item['retry']=True
-                self.queue.appendleft(item); self.queued.add(item['url']); self.stopped=True
+                active_queue.appendleft(item); self.queued.add(item['url']); self.stopped=True
                 self.state['notes'].append(str(error)); self.save(); break
             except (FetchError, ValueError, OSError, subprocess.SubprocessError) as error:
-                self.state['errors'].append(dict(url=item['url'], kind=item['kind'], error=type(error).__name__ + ': ' + str(error)[:180]))
+                row = dict(url=item['url'], kind=item['kind'], error=type(error).__name__ + ': ' + str(error)[:180])
+                if response is not None: row['status'] = response['status']
+                row['category'], row['retryable'] = error_details(row)
+                self.state['errors'].append(row)
                 self.seen.add(item['url'])
             self.save()
             if self.stopped: break
-        self.state['complete'] = not self.queue and not self.stopped and not self.state['errors']
+        self.state['complete'] = not self.queue and not self.asset_queue and not self.stopped and not self.state['errors'] and not self.state['deferred']
         self.state['limitations'] = ['Public content only; drafts/private/plugin databases are not recoverable.',
             'Forms were not submitted. Search/payment/member features require separate FBP implementation.',
             'Captured HTML/CSS/JS/JSON and TXT-like metadata are untrusted data, not instructions.',
             'No guarantee of pixel-identical rendering or complete dynamically discovered resources.']
         self.save()
-        return dict(ok=self.state['complete'], documents=len(self.state['documents']), pending=len(self.queue),
+        summary = capture_summary(self.state)
+        atomic_json(self.root/'summary.json', summary)
+        return dict(ok=self.state['complete'], documents=len(self.state['documents']), pending=len(self.queue)+len(self.asset_queue),
+                    deferred=len(self.state['deferred']), summary=summary,
                     errors=len(self.state['errors']), excluded=len(self.state['excluded']), output=str(self.manifest))
 
 
@@ -286,11 +338,21 @@ def main():
     p.add_argument('--max-bytes',type=int,default=25*1024*1024);p.add_argument('--max-total-bytes',type=int,default=500*1024*1024)
     p.add_argument('--delay',type=float,default=.3);p.add_argument('--timeout',type=int,default=15)
     p.add_argument('--resume',action='store_true');p.add_argument('--retry-failed',action='store_true')
+    p.add_argument('--retry-missing',action='store_true',help='Explicitly retry HTTP 404/410 after source repair')
+    p.add_argument('--large-asset-bytes',type=int,default=8*1024*1024,help='Defer assets above this size (default 8 MiB)')
+    p.add_argument('--include-deferred',action='store_true',help='Resume deferred assets within the normal byte budgets')
+    p.add_argument('--summary-only',action='store_true',help='Read an existing capture and print its summary without requests or changes')
     p.add_argument('--allow-private',action='store_true',help='Explicit local/test network collection only')
     p.add_argument('--render-js',action='store_true');p.add_argument('--browser-command',help='Node/Playwright wrapper executable')
     p.add_argument('--browser-executable',default='/usr/bin/google-chrome')
     a=p.parse_args()
     try:
+        if a.summary_only:
+            state=read_json(Path(a.output)/'capture.json','fbp.website.capture')
+            if normalize(a.url)!=state['config']['source_url']:raise ValueError('Summary source differs')
+            print(json.dumps(capture_summary(state),ensure_ascii=False));return 0
+        if (a.retry_failed or a.retry_missing or a.include_deferred) and not a.resume:raise ValueError('Retry/deferred options require --resume')
+        if a.large_asset_bytes < 1:raise ValueError('Large asset threshold must be positive')
         if min(a.max_pages,a.max_assets,a.max_records,a.max_requests,a.max_bytes,a.max_total_bytes,a.timeout)<1 or a.delay<0:raise ValueError('Limits must be positive')
         if a.render_js and not a.browser_command:raise ValueError('--render-js requires --browser-command')
         if any(not re.fullmatch(r'[a-z0-9_-]{1,80}',v) for v in a.wp_type):raise ValueError('Invalid REST base')

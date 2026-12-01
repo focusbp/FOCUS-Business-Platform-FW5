@@ -36,9 +36,9 @@ def site(control=None):
         def do_GET(self):
             requests.append(('GET',self.path));path=self.path.split('?')[0]
             base='http://127.0.0.1:'+str(self.server.server_port)
-            status=200;mime='text/html';body=b''
+            status=200;mime='text/html';body=b'';extra_headers={}
             if path=='/robots.txt':mime='text/plain';body=b'User-agent: *\nDisallow: /blocked\n'
-            elif path=='/':body=b'<html><head><title>Fixture</title><link rel="stylesheet" href="/site.css"><link rel="icon" href="/logo.png"></head><body><a href="/post/">post</a><a href="/secret?token=do-not-log-this">skip</a><img src="/logo.png" srcset="/small.png 1x"><script src="/app.js"></script><form method="post" action="/forbidden-write"></form></body></html>'
+            elif path=='/':body=b'<html><head><title>Fixture</title><link rel="stylesheet" href="/site.css"><link rel="icon" href="/logo.png"></head><body><a href="/post/">post</a><a href="/secret?token=do-not-log-this">skip</a><img src="/logo.png" srcset="/small.png 1x"><script src="/app.js"></script><form method="post" action="/forbidden-write"></form></body></html>'+control.get('home_extra',b'')
             elif path=='/post/':body=b'<html><title>Post One</title><p>Public post</p><img src="/logo.png"></html>'
             elif path in ('/logo.png','/small.png'):mime='image/png';body=PNG
             elif path=='/absent.png' and control.get('available'):mime='image/png';body=PNG
@@ -59,12 +59,17 @@ def site(control=None):
             elif path=='/bomb':mime='text/plain';body=gzip.compress(b'x'*100000)
             elif path=='/blocked':body=b'do not fetch'
             elif path=='/limited':status=429;mime='text/plain';body=b'retry later'
+            elif path in control.get('routes',{}):status,mime,body,extra_headers=control['routes'][path]
             elif path=='/public_pages*top':body=f'<html><head><title>Fixture</title><link rel="canonical" href="{base}/public_pages*top"></head><img src="/logo.png"></html>'.encode()
             elif path=='/public_pages*article_detail':body=f'<html><head><title>Post One</title><link rel="canonical" href="{base}/public_pages*article_detail?id=1"></head><img src="/logo.png"></html>'.encode()
             else:status=404;body=b'not found'
             self.send_response(status);self.send_header('Content-Type',mime)
             if path=='/bomb':self.send_header('Content-Encoding','gzip')
-            self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+            for key,value in extra_headers.items():self.send_header(key,value)
+            if not control.get('omit_content_length'):self.send_header('Content-Length',str(len(body)))
+            self.end_headers()
+            try:self.wfile.write(body)
+            except (BrokenPipeError,ConnectionResetError):pass
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     try:yield 'http://127.0.0.1:'+str(server.server_port)+'/',requests
@@ -207,8 +212,111 @@ class PipelineTests(unittest.TestCase):
             partial,issues=verify.validate_manifest(self.root/'partial/migration.json')
             self.assertTrue(partial['missing_assets']);self.assertTrue(issues)
             control['available']=True
-            done=collect.Collector(collect_args(base+'broken/',self.root/'capture',wordpress='off',resume=True,retry_failed=True)).run()
+            before=len(requests)
+            untouched=collect.Collector(collect_args(base+'broken/',self.root/'capture',wordpress='off',resume=True,retry_failed=True)).run()
+            self.assertFalse(untouched['ok']);self.assertEqual(len(requests),before)
+            done=collect.Collector(collect_args(base+'broken/',self.root/'capture',wordpress='off',resume=True,retry_missing=True)).run()
             self.assertTrue(done['ok'])
+
+    def test_mixed_rest_and_html_pages_preserve_unrepresented_pages_and_rendered_dom(self):
+        control=dict(home_extra=b'<a href="/html-only/">About</a><a href="/post-alias/">alias</a>',routes={
+            '/html-only/':(200,'text/html',b'<title>About</title><main>About us</main>',{}),
+            '/post-alias/':(301,'text/html',b'',{'Location':'/post/'})})
+        with site(control) as (base,requests):
+            owner=collect.Collector(collect_args(base,self.root/'capture'))
+            self.assertTrue(owner.run()['ok'])
+            owner.capture(base+'html-only/','page',dict(url=base+'html-only/',status=200,
+                headers={'content-type':'text/html'},body=b'<title>About rendered</title><main>Rendered</main>'),rendered=True)
+            owner.save()
+        prepare.prepare(prepare_args(self.root/'prepared',capture=str(self.root/'capture')))
+        manifest,issues=verify.validate_manifest(self.root/'prepared/migration.json')
+        self.assertEqual(issues,[])
+        self.assertEqual(len(manifest['articles']),3)
+        snapshots=[a for a in manifest['articles'] if a['snapshot']]
+        self.assertEqual(len(snapshots),1)
+        self.assertIn('Rendered',snapshots[0]['body_html'])
+        self.assertEqual(sum(p=='/post/' for _,p in requests),1)
+
+    def test_large_asset_deferral_prioritizes_pages_and_resumes_explicitly(self):
+        control=dict(home_extra=b'<video src="/large.mp4"></video><a href="/last-page/">last</a>',routes={
+            '/large.mp4':(200,'video/mp4',b'x'*4096,{}),
+            '/last-page/':(200,'text/html',b'<title>Last page</title>',{})})
+        with site(control) as (base,requests):
+            args=collect_args(base,self.root/'capture',large_asset_bytes=1024)
+            first=collect.Collector(args).run()
+            self.assertFalse(first['ok']);self.assertEqual(first['deferred'],1)
+            self.assertLess(requests.index(('GET','/last-page/')),requests.index(('GET','/large.mp4')))
+            capture=common.read_json(self.root/'capture/capture.json')
+            self.assertEqual(capture['deferred'][0]['observed_bytes'],4096)
+            self.assertFalse(any(d['url'].endswith('/large.mp4') for d in capture['documents']))
+            prepare.prepare(prepare_args(self.root/'partial',capture=str(self.root/'capture')))
+            missing=common.read_json(self.root/'partial/migration.json')['missing_assets']
+            self.assertTrue(any(r['reason']=='large asset deferred' for r in missing))
+            count=len(requests)
+            collect.Collector(collect_args(base,self.root/'capture',resume=True,large_asset_bytes=1024)).run()
+            self.assertEqual(count,len(requests))
+            done=collect.Collector(collect_args(base,self.root/'capture',resume=True,include_deferred=True)).run()
+            self.assertTrue(done['ok']);self.assertEqual(done['deferred'],0)
+
+    def test_streamed_large_asset_deferral_and_global_budget_remain_distinct(self):
+        for compressed in (False,True):
+            with self.subTest(compressed=compressed):
+                body=gzip.compress(b'x'*4096) if compressed else b'x'*4096
+                control=dict(omit_content_length=True,home_extra=b'<img src="/large.svg">',routes={
+                    '/large.svg':(200,'image/svg+xml',body,{'Content-Encoding':'gzip'} if compressed else {})})
+                folder=self.root/str(compressed)
+                with site(control) as (base,requests):
+                    result=collect.Collector(collect_args(base,folder,large_asset_bytes=1024)).run()
+                    self.assertEqual(result['deferred'],1)
+                    limited=collect.Collector(collect_args(base,folder,resume=True,include_deferred=True,max_bytes=1024)).run()
+                    self.assertFalse(limited['ok']);self.assertGreater(limited['pending'],0)
+                    self.assertTrue(collect.Collector(collect_args(base,folder,resume=True,include_deferred=True)).run()['ok'])
+
+    def test_extensionless_images_and_redirects_are_assets_without_duplicate_downloads(self):
+        control=dict(home_extra=b'<a href="/image-view">image</a><a href="/second-image">image</a>',routes={
+            '/image-view':(302,'text/html',b'',{'Location':'/logo.png'}),
+            '/second-image':(302,'text/html',b'',{'Location':'/logo.png'})})
+        with site(control) as (base,requests):
+            owner=collect.Collector(collect_args(base,self.root/'capture'))
+            self.assertTrue(owner.run()['ok'])
+            self.assertEqual(sum(p=='/logo.png' for _,p in requests),1)
+            images=[d for d in owner.state['documents'] if d['final_url']==base+'logo.png']
+            self.assertEqual(len(images),1);self.assertEqual(images[0]['kind'],'asset')
+            self.assertIn(base+'second-image',images[0]['aliases'])
+            prepare.prepare(prepare_args(self.root/'prepared',capture=str(self.root/'capture')))
+            manifest,issues=verify.validate_manifest(self.root/'prepared/migration.json')
+            self.assertEqual(issues,[]);self.assertEqual(len(manifest['articles']),2)
+
+    def test_deduplication_does_not_skip_interrupted_sitemap_expansion(self):
+        xml=b'<urlset>'+b' '*4000+b'</urlset>'
+        control=dict(routes={'/sitemap_index.xml':(200,'application/xml',gzip.compress(xml),{})})
+        with site(control) as (base,requests):
+            first=collect.Collector(collect_args(base,self.root/'capture',max_bytes=2048)).run()
+            self.assertFalse(first['ok']);self.assertGreater(first['pending'],0)
+            again=collect.Collector(collect_args(base,self.root/'capture',resume=True,max_bytes=2048)).run()
+            self.assertFalse(again['ok']);self.assertGreater(again['pending'],0)
+            done=collect.Collector(collect_args(base,self.root/'capture',resume=True,max_bytes=8192)).run()
+            self.assertTrue(done['ok'])
+
+    def test_retry_transient_errors_and_summary_for_legacy_captures(self):
+        control=dict(home_extra=b'<a href="/temporary">temporary</a>',routes={
+            '/temporary':(503,'text/html',b'unavailable',{})})
+        with site(control) as (base,requests):
+            first=collect.Collector(collect_args(base,self.root/'capture')).run()
+            self.assertEqual(first['summary']['retryable_errors'],1)
+            control['routes']['/temporary']=(200,'text/html',b'<title>Recovered</title>',{})
+            self.assertTrue(collect.Collector(collect_args(base,self.root/'capture',resume=True,retry_failed=True)).run()['ok'])
+        legacy=dict(complete=False,errors=[dict(error='FetchError: HTTP 404')],excluded=[
+            dict(url='https://cdn.example.org/font.css',kind='asset',reason='host outside approved scope'),
+            dict(url='https://external.example.org/',kind='page',reason='host outside approved scope')])
+        summary=common.capture_summary(legacy)
+        self.assertEqual(summary['errors_by_category'],{'missing':1})
+        self.assertEqual({r['category'] for r in summary['exclusions']},{'external_asset','external_link'})
+        path=self.root/'capture/capture.json';before=path.read_bytes()
+        result=subprocess.run([sys.executable,str(SCRIPTS/'website_migration_collect.py'),base,
+            '--output',str(self.root/'capture'),'--summary-only'],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertEqual(path.read_bytes(),before)
 
     def test_http_verification_requires_reviewed_routes(self):
         self.capture();prepare.prepare(prepare_args(self.root/'prepared',capture=str(self.root/'capture')))

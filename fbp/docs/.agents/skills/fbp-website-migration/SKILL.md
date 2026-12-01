@@ -29,8 +29,8 @@ description: Migrate WordPress or HTML websites into an FBP app while preserving
 
 scriptsのPython CLIは標準ライブラリで実行できる。JavaScript描画の収集だけはPlaywrightとブラウザーが必要。
 
-- website_migration_collect.py：公開HTML・API・サイトマップ/RSS・素材を収集し再開する。
-- website_migration_prepare.py：captureまたはWXR＋uploadsから、候補manifest・素材・URL対応案を作る。
+- website_migration_collect.py：ページ優先で公開HTML・API・素材を収集し再開する。大容量素材の保留、エラー分類、通信なしの要約に対応。
+- website_migration_prepare.py：captureまたはWXR＋uploadsから、候補manifest・素材・URL対応案を作る。APIにないHTMLページもレビュー用snapshotとして補完する。
 - website_migration_verify.py：原本整合性、FBP側inventory、レビュー済み公開URLを照合する。
 - website_migration_status.py：証拠に結び付いた工程記録。操作許可を付与したりTaskへ投稿したりしない。
 

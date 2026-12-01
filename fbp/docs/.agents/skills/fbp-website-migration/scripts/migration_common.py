@@ -1,5 +1,6 @@
 """Portable website-migration primitives; no FBP bootstrap or production writes."""
 from datetime import datetime, timezone
+from collections import Counter
 import gzip
 import codecs
 import hashlib
@@ -172,15 +173,59 @@ class BudgetError(FetchError):
     pass
 
 
+class DeferredAsset(FetchError):
+    def __init__(self, url, size, limit):
+        super().__init__('Large asset deferred')
+        self.url, self.size, self.limit = url, size, limit
+
+
+def asset_mime(mime):
+    return mime.startswith(('image/', 'audio/', 'video/', 'font/')) or mime in {
+        'text/css', 'text/javascript', 'application/javascript', 'application/pdf',
+        'application/octet-stream', 'application/zip', 'application/vnd.ms-fontobject'}
+
+
+def error_details(row):
+    """Also classify v1 captures written before structured error fields existed."""
+    status = row.get('status')
+    if status is None:
+        match = re.search(r'HTTP (\d{3})\b', row.get('error', ''))
+        if match: status = int(match[1])
+    if status in (404, 410): return 'missing', False
+    if status is not None:
+        return ('transient', True) if status == 408 or 500 <= status < 600 else ('http', False)
+    if any(s in row.get('error', '') for s in ('transport failed', 'DNS lookup failed', 'Timeout')):
+        return 'transient', True
+    return 'blocked_or_invalid', False
+
+
+def capture_summary(state):
+    errors = Counter(error_details(row)[0] for row in state.get('errors', []))
+    groups = {}
+    for row in state.get('excluded', []):
+        kind = 'external_asset' if row['kind'] == 'asset' else 'external_link'
+        if row['reason'] != 'host outside approved scope': kind = 'other_exclusion'
+        key = (kind, urlsplit(row['url']).hostname or '', row['reason'])
+        groups[key] = groups.get(key, 0) + 1
+    return dict(complete=state.get('complete', False),
+        documents_by_kind=dict(Counter(d['kind'] for d in state.get('documents', []))),
+        errors_by_category=dict(errors), retryable_errors=errors.get('transient', 0),
+        pending=len(state.get('pending', [])), deferred_assets=len(state.get('deferred', [])),
+        exclusions=[dict(category=k[0], host=k[1], reason=k[2], count=v) for k,v in sorted(groups.items())],
+        notes=list(dict.fromkeys(state.get('notes', []))),
+        review_required=bool(state.get('errors') or state.get('excluded') or state.get('deferred') or state.get('pending')))
+
+
 class PublicHTTP:
     """GET only. Pin validated DNS addresses; ignore proxy credentials and cookies."""
     def __init__(self, page_hosts, asset_hosts=(), delay=.3, timeout=15, max_bytes=25*1024*1024,
-                 max_total=500*1024*1024, max_requests=3000, allow_private=False):
+                 max_total=500*1024*1024, max_requests=3000, allow_private=False, max_asset_bytes=None):
         self.page_hosts = {host_name(h) for h in page_hosts}
         self.asset_hosts = self.page_hosts | {host_name(h) for h in asset_hosts}
         self.delay, self.timeout, self.max_bytes = max(.0, delay), timeout, max_bytes
         self.max_total, self.max_requests = max_total, max_requests
         self.allow_private = allow_private
+        self.max_asset_bytes = max_asset_bytes
         self.requests = self.total = 0
         self.last_request = 0
         self.robots = {}
@@ -190,7 +235,7 @@ class PublicHTTP:
     def allowed(self, url, kind):
         return host_name(urlsplit(normalize(url)).hostname) in (self.page_hosts if kind in ('page', 'api', 'sitemap') else self.asset_hosts)
 
-    def _once(self, url):
+    def _once(self, url, defer_assets=False):
         if self.requests >= self.max_requests or self.total >= self.max_total:
             raise BudgetError('Request/byte budget reached')
         p = urlsplit(url)
@@ -213,17 +258,25 @@ class PublicHTTP:
                                headers={'User-Agent':USER_AGENT, 'Accept-Encoding':'identity', 'Connection':'close'})
             response = connection.getresponse()
             headers = {k.lower():v for k,v in response.getheaders()}
+            asset_limit = self.max_asset_bytes if defer_assets and response.status == 200 and asset_mime(
+                headers.get('content-type', '').split(';')[0].strip().lower()) else None
+            length = headers.get('content-length', '')
+            if asset_limit and length.isdigit() and int(length) > asset_limit:
+                raise DeferredAsset(url, int(length), asset_limit)
             limit = min(self.max_bytes, self.max_total - self.total)
+            if asset_limit: limit = min(limit, asset_limit)
             body = response.read(limit + 1)
             wire_size=len(body);self.total+=wire_size
+            if asset_limit and len(body) > asset_limit: raise DeferredAsset(url, len(body), asset_limit)
             if len(body) > limit: raise BudgetError('Response byte limit reached')
             if headers.get('content-encoding', '').lower() == 'gzip':
                 body = gzip.GzipFile(fileobj=io.BytesIO(body)).read(limit + 1)
+                self.total += max(0,len(body)-wire_size)
+                if asset_limit and len(body) > asset_limit: raise DeferredAsset(url, len(body), asset_limit)
                 if len(body) > limit: raise BudgetError('Decoded response byte limit reached')
                 headers.pop('content-encoding', None)
             elif headers.get('content-encoding', '').lower() not in ('', 'identity'):
                 raise FetchError('Unsupported Content-Encoding')
-            self.total += max(0,len(body)-wire_size)
             return dict(url=url, status=response.status, headers=headers, body=body)
         except (OSError, http.client.HTTPException) as error:
             raise FetchError('HTTP/TLS transport failed') from error
@@ -238,7 +291,7 @@ class PublicHTTP:
             if not self.allowed(url, kind): raise FetchError('Host outside the approved scope')
             if robots: self._check_robots(url)
             if url in self.cache: return self.cache[url]
-            response = self._once(url)
+            response = self._once(url, defer_assets=robots)
             if response['status']==429:
                 self.paused=True
                 raise BudgetError('HTTP 429 paused this run; retry later without bypass')

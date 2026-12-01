@@ -124,16 +124,29 @@ def source_capture(root):
         row['featured_media_url']=attachment_map.get(featured.get(key),'')
         if row['featured_media_url']:row['asset_urls']=list(dict.fromkeys(row['asset_urls']+[row['featured_media_url']]))
         row['record_hash']=record_hash(row)
-    if not articles:
-        # Keep full public snapshots as review material; never claim main-content extraction.
-        for doc in documents:
-            if doc['kind']!='page' or doc['status']!=200 or 'html' not in doc['mime']:continue
-            url=doc['final_url'];body=load_object(root,doc).decode(doc.get('encoding','utf-8'),errors='replace')
-            info=html_inventory(body,url);key='html:'+digest(url.encode())
-            if key in articles and not doc.get('rendered') and articles[key].get('_rendered'):continue
-            articles[key]=article(key,url,info['title'],'page','publish',0,body,snapshot=True)
-            articles[key]['_rendered']=bool(doc.get('rendered'))
-        for row in articles.values():row.pop('_rendered',None)
+    def identity(url):
+        parsed=urlsplit(normalize(url))
+        path=re.sub(r'%[0-9a-fA-F]{2}',lambda m:m[0].upper(),parsed.path)
+        return parsed.scheme,parsed.netloc,path,parsed.query
+    covered={identity(row['original_url']) for row in articles.values()}
+    pages=[doc for doc in documents if doc['kind']=='page' and doc['status']==200 and 'html' in doc['mime']]
+    # Propagate API coverage through observed redirects, including alias chains.
+    aliases=[{identity(u) for u in [doc['url'],doc['final_url']]+doc.get('aliases',[])} for doc in pages]
+    changed=True
+    while changed:
+        changed=False
+        for urls in aliases:
+            if urls & covered and not urls <= covered:
+                covered.update(urls);changed=True
+    snapshots={}
+    # Rendered DOM wins over raw HTML; each unrepresented page remains a review snapshot.
+    for doc,urls in sorted(zip(pages,aliases),key=lambda pair:bool(pair[0].get('rendered'))):
+        if urls & covered:continue
+        url=doc['final_url'];body=load_object(root,doc).decode(doc.get('encoding','utf-8'),errors='replace')
+        key=next((snapshots[u] for u in urls if u in snapshots),'html:'+digest(url.encode()))
+        info=html_inventory(body,url)
+        articles[key]=article(key,url,info['title'],'page','publish',0,body,snapshot=True)
+        for u in urls:snapshots[u]=key
     return capture['config']['source_url'],list(articles.values()),attachments,capture
 
 
@@ -169,6 +182,7 @@ def prepare(args):
         for doc in capture['documents']:
             if doc['status']==200:
                 documents[doc['url']]=doc;documents[doc['final_url']]=doc
+                for alias in doc.get('aliases',[]):documents[alias]=doc
     uploaded={};archive=None
     if args.uploads:
         folder=Path(args.uploads).resolve()
@@ -204,6 +218,7 @@ def prepare(args):
         expected|={urljoin(uploads_base,quote(relative,safe='/')) for relative in uploaded}
     if capture:
         expected |= {d['url'] for d in capture['documents'] if d['kind']=='asset' and d['status']==200}
+        expected |= {u for d in capture['documents'] if d['kind']=='asset' and d['status']==200 for u in d.get('aliases',[])}
         expected |= {u for d in capture['documents'] for u in d.get('assets',[])}
     try:
         for url in sorted(expected):
@@ -220,7 +235,8 @@ def prepare(args):
                     data=file.read_bytes()
                 elif file is not None:data=file[0].read(file[1])
             if data is None:
-                missing.append(dict(url=url,reason='not captured/provided'));continue
+                deferred=next((d for d in (capture or {}).get('deferred',[]) if url in (d['url'],d.get('final_url'))),None)
+                missing.append(dict(url=url,reason='large asset deferred' if deferred else 'not captured/provided'));continue
             saved_bytes+=len(data)
             if len(data)>args.max_bytes or saved_bytes>args.max_total_bytes:raise ValueError('Prepared asset size limit reached')
             kind=media_type(data)
