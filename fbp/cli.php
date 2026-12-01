@@ -58,6 +58,7 @@ include("lib/FrameworkTheme.php");
 include("interface/Controller.php");
 include("lib/Controller_class.php");
 require_once __DIR__ . "/lib/SingleRecordScreen.php";
+require_once __DIR__ . "/lib/NoteName.php";
 require_once __DIR__ . "/lib/RecordIdentifier.php";
 include("lib/I18nSimple.php");
 include("interface/CodegenActionInterface.php");
@@ -383,6 +384,8 @@ function cli_get_setting(Dirs $dir) {
 	if (!is_array($setting)) {
 		return [];
 	}
+	$routing = create_db('settings', $dir->datadir.'/rewrite/', $dir->appdir_fw.'/rewrite/fmt')->get(1) ?: [];
+    if (isset($routing['url_format'])) $setting['url_format'] = $routing['url_format'];
 	return fbp_normalize_framework_theme_setting($setting);
 }
 
@@ -468,7 +471,8 @@ function cli_initial_project_setup_write_htaccess(Dirs $dir, array $data): bool 
 		throw new Exception("Invalid htaccess_subpath: " . $subpath);
 	}
 
-	$template = file_get_contents($template_path);
+	require_once __DIR__.'/lib/routing/RoutingManager.php';
+	$template = \FBP\Routing\RoutingManager::htaccess($data, $dir->classdir);
 	if ($template === false) {
 		throw new Exception("failed to read htaccess template: " . $template_path);
 	}
@@ -2296,6 +2300,18 @@ if ($command === "setting_edit") {
 		exit(1);
 	}
 
+    if (array_key_exists('url_format', $data)) {
+        cli_close_all_db();
+        require_once __DIR__.'/app/setting/setting.php';
+        $ctl = new Controller_class('setting', $smarty);
+        $ctl->set_windowcode('CLI_URL_FORMAT');
+        $_SESSION['CLI_URL_FORMAT'] = [];
+        try {
+            $result = (new setting($ctl))->api_update_setting($ctl, $data);
+            cli_output_json(['ok'=>true] + $result, 0);
+        } catch (Throwable $e) { cli_output_json(['ok'=>false,'error'=>$e->getMessage()], 1); }
+    }
+
 	try {
 		$data = ProjectEndpoints::validate($data);
 	} catch (InvalidArgumentException $e) {
@@ -3130,6 +3146,7 @@ if ($command === "db_tables_add") {
 		exit(1);
 	}
 	$duplicate = $ffm_db_admin->select("tb_name", (string) $data["tb_name"]);
+    NoteName::assertAvailable((string) $data['tb_name']);
 	if (!empty($duplicate)) {
 		fwrite(STDERR, "Duplicate db table: tb_name=" . (string) $data["tb_name"] . "\n");
 		exit(1);
@@ -3164,7 +3181,10 @@ if ($command === "db_tables_edit") {
 		fwrite(STDERR, "Missing id in --json\n");
 		exit(1);
 	}
-	cli_validate_single_table($dir, array_replace($ffm_db_admin->get((int) $data["id"]) ?: [], $data));
+    $current = $ffm_db_admin->get((int) $data['id']) ?: [];
+    NoteName::assertAvailable((string) ($data['tb_name'] ?? $current['tb_name'] ?? ''),
+        isset($current['tb_name']) ? (string) $current['tb_name'] : null);
+	cli_validate_single_table($dir, array_replace($current, $data));
 	if (!RecordIdentifier::valid($data['identifier_prefix'] ?? '')) {
 		fwrite(STDERR, RecordIdentifier::error() . "\n");
 		exit(1);

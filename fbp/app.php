@@ -355,14 +355,17 @@ $rewrite_db = new fixed_file_manager('settings', $dir->datadir.'/rewrite/', __DI
 $rewrite_configuration = $rewrite_db->get(1) ?: [];
 $rewrite_db->close();
 $rewrite_router = new RewriteRouter($rewrite_configuration);
+if (isset($rewrite_configuration['url_format'])) $setting['url_format'] = $rewrite_configuration['url_format'];
 if (!empty($rewrite_configuration['hosts'])) {
-    foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function'] as $rewrite_field) {
+    foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function', 'url_format'] as $rewrite_field) {
         if (array_key_exists($rewrite_field, $rewrite_configuration)) $setting[$rewrite_field] = $rewrite_configuration[$rewrite_field];
     }
 }
 $rewrite_base = dirname(dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/fbp/app.php')));
-$rewrite_result = $rewrite_router->resolve($_SERVER, $_POST, $rewrite_base === '/' ? '' : $rewrite_base);
+require_once __DIR__.'/lib/routing/RoutingManager.php';
+$rewrite_result = \FBP\Routing\RoutingManager::resolve($setting, $dir->classdir, $rewrite_configuration, $_SERVER, $_POST, $rewrite_base === '/' ? '' : $rewrite_base);
 if ($rewrite_result !== null) {
+    if ($rewrite_result['status'] === 405) { header('Allow: GET, HEAD'); http_response_code(405); exit; }
     if ($rewrite_result['status'] === 404) {
         respond_not_found();
     } elseif ($rewrite_result['status'] === 301) {
@@ -377,6 +380,10 @@ if ($rewrite_result !== null) {
     if ($rewrite_result['status'] === 200) {
         $class = $rewrite_result['class'];
         $function = $rewrite_result['function'];
+        if (isset($rewrite_result['params'])) {
+            foreach ($rewrite_result['params'] as $key => $value) { $_GET[$key] = $value; unset($_POST[$key]); }
+            $_GET['class'] = $class; $_GET['function'] = $function;
+        }
     } else {
         exit;
     }

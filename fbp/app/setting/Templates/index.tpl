@@ -166,7 +166,8 @@
 							<td>{t key="setting.ssl"}</td>
 							<td>{html_options name="ssl" options=$arr_ssl selected=$setting.ssl}</td>
 						</tr>
-						<tr>
+						<tr><th>URL Format</th><td>公開URL形式</td><td>{html_options name="url_format" options=[0 => "default", 1 => "custom"] selected=$setting.url_format|default:0}</td></tr>
+                        <tr>
 							<th>{t key="setting.app_url_protocol"}</th>
 							<td>{t key="setting.app_url_protocol.label"}</td>
 							<td>{html_options name="app_url_protocol" options=$arr_app_url_protocol selected=$setting.app_url_protocol|default:0}<br><small>{t key="setting.app_url_protocol.help"}</small></td>

@@ -6,3 +6,4 @@ not_found_class,100,T
 not_found_function,100,T
 rewrite_rule_root,100,T
 rewrite_rule_function,100,T
+url_format,1,N

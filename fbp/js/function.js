@@ -321,7 +321,7 @@ function cookieOpt() {
 	dir = dir.replace(/\/fbp$/, '');
 
 	// Cookie 用のパス（空や / はルートに正規化）
-	const cookiePath = (dir === '' || dir === '/') ? '/' : (dir + '/');
+	const cookiePath = window.fbpPublicCookiePath || ((dir === '' || dir === '/') ? '/' : (dir + '/'));
 
 	// 要求どおりのオプションオブジェクトを返す
 	return {

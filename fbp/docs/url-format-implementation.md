@@ -1,0 +1,38 @@
+# 公開URL Formatの実装記録
+
+2026年12月1日。開発・テスト環境へ反映。本番リリース未実施。
+
+## 使用方法と実装契約
+
+システム設定の `URL Format` は0: default、1: custom。未設定は0。Web、設定API、CLIで検証し、存在しないクラスや0/1以外を拒否する。モードは配布対象のrewrite/settingsにも保存し、Webと設定再生成でその値を使用する。
+
+共通クラスは `fbp/lib/routing/`、名前空間は `FBP\Routing`。`URLFormater`、`DefaultURLFormater`、`Rewrite`、`DefaultRewrite`、`RoutingManager` を配置した。設計段階のContext/Result専用クラスは作らず、設定・リクエスト・結果は配列で受け渡す。
+
+アプリは `classes/url_formater/url_formater.php` の `url_formater`、`classes/rewrite/rewrite.php` の `rewrite`、`classes/routing/routing.php` の `routing` を固定パスから読む。routingの `publicTargets(): array` はカスタム化できる公開対象を `class*function` 形式で返す。
+
+- `URLFormater::get_app_url(array $setting, $class, $function, $params, $options)`。既存Controllerのget_APP_URLから呼ぶ。未担当はnullでDefaultへ委譲。アプリ内公開URLだけを返す。DBは開かない。
+- `Rewrite::resolve(array $server, array $post, string $basePath): ?array`。未担当はnull。結果はstatus、内部表示200ならclass/function/params、301なら従来互換のdestination。404・405も扱う。内部表示の対象はpublicTargetsで検査する。通常の認証・DSP経路を通す。
+- `Rewrite::getHtaccess(): string`。RewriteRule/RewriteCondとコメントからなる断片を返す。共通側が内部経路を除外してDefaultルールと合成する。設定画面・初期化CLI・配布用生成で共用する。
+
+`/fbp`・`/fbp/` 以下、内部エンドポイント、class*function形式はカスタムRewriteに渡さない。カスタムFormatterは登録された公開対象だけに適用する。明示的なfbp資産URL・管理URLはDefault出力を維持する。
+
+固定3ディレクトリを開発同期とアプリ配布へ追加。存在しないディレクトリを既存アプリから削除する処理は追加していない。ノート内部名の禁止リストは `lib/NoteName.php`。項目名用のFFMリストとは別。
+
+## app-pitdesign
+
+テスト設定はcustom。取り込み済みroutes.jsonの旧パスと公開キーを共有し、121ページを旧パスのまま内部表示する。記事の内部IDを変更せず、1037と1101も別レコードのまま。明示的な旧転送は既存301を維持する。
+
+内部リンクとcanonicalはget_APP_URL経由で旧パスを生成。記事等は既知のroute_keyをoptionsで渡し、DB検索をURL生成へ持ち込まない。画像・動画・CSSの既存配信経路を継続する。旧素材パス全件の内部配信は今回の対象外。
+
+階層URLの相対資産解決には、このアプリだけで既存minimal表示へbaseを設定する。Cookieパスもこのアプリの公開ルートを明示する。他アプリへのbaseの自動追加はない。フォーム送信機能の追加、内容の修正、ドメイン切替は行っていない。
+
+## 検証
+
+- 専用検証アプリ：URL生成・Default互換・公開ルート逆引き・内部領域除外・HTTPメソッド制限等259項目。ノート名36項目。PHP構文確認。
+- 設定画面にURL Formatが描画されること、無効値とcustomクラス欠落の保存拒否、設定再生成を確認。
+- app-pitdesign：121ページがHTTP 200。未知パス404、既存の事例別名301、管理ログイン入口200。代表記事2件・階層商品・一覧2ページ目のURLとcanonicalが一致し画像を表示、読み込みエラーなし。公開ページへのPOSTは405。fbp/js/function.jsは200で実ファイルと内容一致。
+- nethigai・maekawamegumi・646628c4ea7c：PC/スマホで変更前後の代表ページの幅・画像数・主要リンク一致。
+- soshikikaikaku・movingbase：公開ページをPC/スマホで表示確認。長いページの全画面撮影にはタイムアウトがあり、soshikikaikakuは表示範囲の撮影を使用。movingbaseのルートは管理ログインのため、public_pages*pageを別途確認。
+- nakada：テスト環境で新規仮受付1件を作成し、PC/スマホ表示を確認。送信・注文・通知は行っていない。仮受付は検証用として残している。
+
+全機能・全フォーム操作の網羅検証、既存6アプリすべての全ページ比較、切替後の本番確認は未実施。リリース可否はこれらの実測範囲と本番前確認を踏まえて判断する。

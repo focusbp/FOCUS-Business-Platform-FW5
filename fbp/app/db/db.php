@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../../lib/SingleRecordScreen.php";
 require_once __DIR__ . "/../../lib/RecordIdentifier.php";
 require_once __DIR__ . "/../../lib/StandardScreenAction.php";
+require_once __DIR__ . "/../../lib/NoteName.php";
 
 class db {
 
@@ -366,6 +367,11 @@ class db {
             $errors['standard_screen_class'] = 'クラス名は255文字以内の英数字とアンダースコアで指定してください。';
         }
 		$post_id = $post["id"] ?? null;
+        $current = $page === 'edit' && !empty($post_id) ? ($this->fmt_db->get((int) $post_id) ?: []) : [];
+        $nameError = NoteName::error((string) $tb_name, isset($current['tb_name']) ? (string) $current['tb_name'] : null);
+        if ($nameError !== null) {
+            $errors['tb_name'] = $nameError;
+        }
 		if (!RecordIdentifier::valid($post['identifier_prefix'] ?? '')) {
 			$errors['identifier_prefix'] = RecordIdentifier::error();
 		}
@@ -388,7 +394,6 @@ class db {
 			}
 		}
 
-        $current = !empty($post_id) ? ($this->fmt_db->get((int) $post_id) ?: []) : [];
         $table = array_replace($current, $post);
         // Original Screen hides the pattern control and resets it on save.
         if ((int) ($post['screen_build_type'] ?? 0) === 1 && !array_key_exists('list_type', $post)) {
@@ -1429,6 +1434,7 @@ class db {
 		$name = trim((string) ($input['tb_name'] ?? ''));
 		$title = trim((string) ($input['title'] ?? $input['menu_name'] ?? ''));
 		if (!preg_match('/^[a-z][a-z0-9_]*$/', $name)) throw new InvalidArgumentException('tb_name must be a lowercase identifier.');
+        NoteName::assertAvailable($name);
 		if ($title === '') throw new InvalidArgumentException('title is required.');
 		if (!empty($this->fmt_db->select('tb_name', $name))) throw new InvalidArgumentException('Table already exists.');
 		$row = [

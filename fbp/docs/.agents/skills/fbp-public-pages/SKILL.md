@@ -24,6 +24,10 @@ FBPへ到達する公開URLのルート表示・旧URL転送・404は、シス�
 
 実装と対象範囲は [RewriteRouter](../../../rewrite-router.md)、404ハンドラーは [404ページ](../../../not-found-page.md) を参照する。Webサーバーが直接処理する静的ファイルの404は、その配信経路に従う。
 
+## 公開URL Formatのカスタマイズ
+
+システム設定のURL Format（0: default、1: custom）で公開側だけを切り替えられる。`/fbp` 以下と管理・内部エンドポイントはカスタム化しない。固定配置、インターフェイス、配布条件は [公開URL Format](../../../url-format-implementation.md) を参照。get_APP_URLを共通入口にし、Defaultの互換を保持する。カスタムクラス欠落時に黙ってDefaultへ切り替えない。実装はテスト検証済み、本番配布状況は対象環境で確認する。
+
 ## workflow
 公開側の新規フォームは[標準フォーム基本形](../fbp-app-samples/references/standard-form.md)を出発点にする。部品だけでなく`public-form`・`public-field`・空エラー非表示・操作行まで一組で適用する。既存フォームは親構造も確認し、標準部品の使用だけで余白が揃うと判断しない。
 

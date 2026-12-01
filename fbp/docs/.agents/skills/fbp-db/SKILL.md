@@ -133,6 +133,7 @@ description: Manage the FBP DB lifecycle, schema and screen reflection, and appl
 - `{{name}}` のような mustache 形式は使わない。
 
 ## constraints
+- ノート内部名（`tb_name`）の禁止リストは `lib/NoteName.php` の `RESERVED_NAMES` を正本とする。`url_formater`・`rewrite`・`routing` は新規作成・変更先として禁止。表示名と既存同名ノートの内部名を変えない設定更新は制限しない。FFMの項目名禁止リストとは別管理。新たなスキーマ作成・変更入口も同じ検査を通す。
 - DB管理テーブルで項目を追加・変更・削除する場合は、直接 `.fmt` を変更しない。必ず `db_fields_*` / CLI で変更し、必要な `screen_fields` も同時に整理する。
 - DB追加後の画面反映漏れを禁止。
 - `Original Screen` を選んだ新規ノートで、対応する `classes/app/<tb_name>_original_management/<tb_name>_original_management.php` を未作成のまま終えない。

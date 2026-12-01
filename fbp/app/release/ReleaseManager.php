@@ -108,7 +108,10 @@ class ReleaseManager {
 			}
 		}
 
-		$this->addSelectedDataFilesToZip($zip);
+		foreach (['url_formater', 'rewrite', 'routing'] as $part) {
+            $this->addDirectoryFilesToZip($zip, dirname($this->appdir).'/'.$part);
+        }
+        $this->addSelectedDataFilesToZip($zip);
 		if ($this->deployDbDefinitions($this->releaseInfo)) {
 			$this->addCommonFormatFilesToZip($zip);
             $this->addExcelDefinitionFilesToZip($zip);
@@ -181,6 +184,9 @@ class ReleaseManager {
 				throw new Exception("Release archive is missing the app directory.");
 			}
 			$this->deployStagedDirectory($stageDir . "/app", $this->appdir, $ctl, $zipFile, false);
+            foreach (['url_formater', 'rewrite', 'routing'] as $part) {
+                if (is_dir($stageDir.'/'.$part)) $this->deployStagedDirectory($stageDir.'/'.$part, dirname($this->appdir).'/'.$part, $ctl, $zipFile, false);
+            }
 			foreach ($this->db_copy_list as $f) {
 				if ($f === "email_format" && !$deployEmail) continue;
 				if ($this->isDbDefinitionDataSet($f) && !$deployDbDefinitions) continue;
@@ -275,7 +281,11 @@ class ReleaseManager {
 		if (!is_file($templatePath)) {
 			return "";
 		}
-		$template = file_get_contents($templatePath);
+		require_once __DIR__.'/../../lib/routing/RoutingManager.php';
+        $routingDb = new fixed_file_manager('settings', $this->datadir.'/rewrite', __DIR__.'/../rewrite/fmt');
+        $routingSettings = $routingDb->get(1) ?: [];
+        $routingDb->close();
+        $template = \FBP\Routing\RoutingManager::htaccess($routingSettings, dirname($this->appdir));
 		$ssl = ((int) ($this->releaseInfo["htaccess_ssl"] ?? 0) === 1)
 			? 'RewriteCond %{HTTPS} off' . "\n" . 'RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R]'
 			: "";

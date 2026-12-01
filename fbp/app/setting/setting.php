@@ -146,6 +146,8 @@ class setting {
 		if (!is_array($setting)) {
 			$setting = [];
 		}
+        $routes = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        if (isset($routes['url_format'])) $setting['url_format'] = $routes['url_format'];
 		return $setting;
 	}
 
@@ -185,7 +187,9 @@ class setting {
 		require_once __DIR__.'/../../lib/gmo_aozora/Configuration.php';
 		$values = \gmo_aozora\Configuration::validate($values);
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
-        if (array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values) || array_key_exists('rewrite_rule_root', $values) || array_key_exists('rewrite_rule_function', $values)) {
+        require_once __DIR__.'/../../lib/routing/RoutingManager.php';
+        \FBP\Routing\RoutingManager::validate(array_replace($this->ffm->get(1) ?: [], $values), $ctl->dirs->classdir);
+        if (array_key_exists('url_format', $values) || array_key_exists('rewrite_hosts', $values) || array_key_exists('rewrite_csv', $values) || array_key_exists('not_found_class', $values) || array_key_exists('not_found_function', $values) || array_key_exists('rewrite_rule_root', $values) || array_key_exists('rewrite_rule_function', $values)) {
             require_once __DIR__.'/../../classes/rewrite/RewriteRouter.php';
             $routes = $ctl->db('settings', 'rewrite');
             $current = $routes->get(1) ?: [];
@@ -197,7 +201,7 @@ class setting {
                 (string) ($values['rewrite_hosts'] ?? $current['hosts'] ?? ''),
                 (string) ($values['rewrite_csv'] ?? $current['csv'] ?? '')
             );
-            foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function'] as $field) {
+            foreach (['not_found_class', 'not_found_function', 'rewrite_rule_root', 'rewrite_rule_function', 'url_format'] as $field) {
                 $baseline[$field] = (string) ($current[$field] ?? $saved[$field] ?? '');
                 $next[$field] = (string) ($values[$field] ?? $baseline[$field]);
             }
@@ -219,12 +223,13 @@ class setting {
 			$this->ffm->insert($setting);
 		}
         $released_routing = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        if (isset($released_routing['url_format'])) $setting['url_format'] = $released_routing['url_format'];
         if (!empty($released_routing['hosts'])) {
-            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function'] as $field) {
+            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function', 'url_format'] as $field) {
                 if (array_key_exists($field, $released_routing)) $setting[$field] = $released_routing[$field];
             }
         }
-        foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'ssl', 'robots', 'not_found_class', 'not_found_function'] as $field) {
+        foreach (['rewrite_rule_root', 'rewrite_rule_function', 'default_class_name', 'url_format', 'ssl', 'robots', 'not_found_class', 'not_found_function'] as $field) {
             if (array_key_exists($field, $values)) {
                 $saved = (string) ($setting[$field] ?? '');
                 if ($this->normalize_setting_line_endings((string) $values[$field]) !== $this->normalize_setting_line_endings($saved)) {
@@ -332,7 +337,8 @@ class setting {
 			$htaccess_subpath
 		);
 
-		$template = file_get_contents(dirname(__FILE__) . "/Templates/htaccess.tpl");
+		require_once __DIR__.'/../../lib/routing/RoutingManager.php';
+        $template = \FBP\Routing\RoutingManager::htaccess($setting, $ctl->dirs->classdir);
 		$template = str_replace('{$class}', $setting["rewrite_rule_root"], $template);
 		$template = str_replace('{$function}', $setting["rewrite_rule_function"], $template);
 		$template = str_replace('{$subpath}', $directoryPath, $template);
@@ -503,10 +509,11 @@ class setting {
 		}
 
         $rewrite = $ctl->db('settings', 'rewrite')->get(1) ?: [];
+        if (isset($rewrite['url_format'])) $setting['url_format'] = $rewrite['url_format'];
         $ctl->assign('rewrite_hosts', $rewrite['hosts'] ?? '');
         $ctl->assign('rewrite_csv', $rewrite['csv'] ?? '');
         if (!empty($rewrite['hosts'])) {
-            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function'] as $field) {
+            foreach (['rewrite_rule_root', 'rewrite_rule_function', 'not_found_class', 'not_found_function', 'url_format'] as $field) {
                 if (array_key_exists($field, $rewrite)) $setting[$field] = $rewrite[$field];
             }
         }

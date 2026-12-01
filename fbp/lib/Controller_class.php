@@ -4967,52 +4967,9 @@ class Controller_class implements Controller {
 	 * @return string
 	 */
 	function get_APP_URL($class = null, $function = null, $params = null, $options = []) {
-		$protocol = (string) ($this->get_setting()["app_url_protocol"] ?? "0");
-		$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
-		if ($protocol === "1") {
-			$scheme = "https";
-		} elseif ($protocol === "2") {
-			$scheme = "http";
-		}
-
-		// ホスト名（例: example.com）
-		$host = $_SERVER['HTTP_HOST'] ?? '';
-
-		// リクエストされているパスのディレクトリ（例: /foo）
-		$dir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
-
-		// ベースURLを組み立てる
-		$url = $scheme . '://' . $host . ($dir === '' ? '' : $dir);
-
-		if (endsWith($url, "/fbp")) {
-			$url = substr($url, 0, -strlen("/fbp"));
-		}
-		if (endsWith($url, "/")) {
-			$url = substr($url, 0, -strlen("/"));
-		}
-
-		$query_format = is_array($options) ? (string) ($options["query_format"] ?? "standard") : "standard";
-		$query_separator = $query_format === "legacy" ? "&" : "?";
-
-		// params (auto URL-encode)
-		$p = "";
-		if ($params != null) {
-			if (is_array($params)) {
-				$q = http_build_query($params, "", "&", PHP_QUERY_RFC3986);
-				if ($q !== "") {
-					$p = $query_separator . $q;
-				}
-			} else {
-				$p = $query_separator . (string) $params;
-			}
-		}
-
-		if ($class == null) {
-			return $url . "/$function$p";
-		} else {
-			return $url . "/$class*$function$p";
-		}
-	}
+        require_once __DIR__.'/routing/RoutingManager.php';
+        return \FBP\Routing\RoutingManager::url($this->get_setting(), dirname(__DIR__, 2).'/classes', $class, $function, $params, $options);
+    }
 
 	/**
 	 * Validates the input data based on the field validation rules.

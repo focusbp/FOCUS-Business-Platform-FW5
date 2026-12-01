@@ -28,7 +28,8 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | サーバー別パスキー登録状況 | ローカル運用対応 | passkey_status.shにサーバー名を指定し、本番台帳のアプリ別有効アカウント数・有効鍵の登録人数・登録率と合計を参照。全RP、user_handle一致、重複鍵を除外。失敗は成功分集計と区別。順次取得の参考値 | fbp-passkey、scripts/docs/passkey-status.md |
 | 独自ドメイン設定済みアカウントでの新規サンプル・デモ作成 | 事前チェックで制限 | 管理台帳のdomain設定済みなら新規デモ作成を承認せず、新しい無料アカウントでの作成依頼をコメント。プラン区分とは別。既存サイト修正・機能追加・サンプルデータ・導入前に実装済みの成果の本番リリースは対象外。台帳取得不明は再判定。2026-11-25、47テスト成功 | local-auto-task、scripts/docs/auto-task-domain-demo-policy.md |
 | 公開・独自管理画面のフォーム基本形 | 標準対応／追加開発 | standard-formサンプルで親フォーム・標準部品・エラー・右寄せ操作を一組で再利用。認証・CSRF・業務検証は各入口で実装。Standard Screenの自動CRUDは置換しない | fbp-app-samples、fbp-public-pages、fbp-original-screen、fbp-dialog |
-| DB・ノート・CRUD・検索・一覧 | 標準対応／追加開発 | 新規CRUDはStandard Screenを基本とする。排他はfixed_file_manager。リリース対象設定はテスト変更→リリースで反映 | fbp-db、fbp-standard-screen |
+| 公開URL Format | 条件付き | default/custom切替、固定3クラス、公開ルートのみ。fbp以下は既存処理。121ページHTTP確認、本番未配布 | fbp-public-pages、docs/url-format-implementation.md |
+| DB・ノート・CRUD・検索・一覧 | 標準対応／追加開発 | 新規CRUDはStandard Screenを基本とする。排他はfixed_file_manager。リリース対象設定はテスト変更→リリースで反映。内部名url_formater・rewrite・routingの新規作成／変更先指定は禁止（NoteNameの共通リスト、画面・CLI・MCP向け作成処理）。既存同名ノートの設定更新は維持。専用テスト36項目確認、本番未配布（2026-12-01） | fbp-db、fbp-standard-screen |
 | 標準画面の設定チェック | ローカルツール | standard_screen_check.shがノート設定・画面別項目順・固定選択肢・エラー／警告を返す。正常終了時はrequired_customer_messageでノート名入りの顧客提示必須のメニュー案内を返す。標準設定のみの作成・変更は依頼との照合で完了し、追加CLI・CRUD・Playwright・撮影は不要。独自処理・表示不具合・明示された操作確認は別。旧CLIコマンドは廃止 | fbp-standard-screen、fbp-cli、scripts/docs/standard-screen-check.md |
 | ローカルCLI・ツール作業用ファイル | 運用方針 | レポート・CLI・API一時応答・画像/PDF/ブラウザー生成物をcode_dir／Task ID別に保存。sandboxは対象code_dir全体の書込みを許可。制御用状態と共有ロックは既存の正本を維持し、各Taskの時間記録は変更しない。CLI自体はweb側で実行する | fbp-cli、local-main、local-auto-task、scripts/docs/task-workspace-tools.md |
 | DB索引の構築・再構築 | 標準対応 | 共通FFMの再構築区間だけPHPの時間制限を解除し、正常終了・例外時に元の設定へ復元。元から無制限／IDXなしを維持し、排他と業務データは変更しない。2026-11-18に専用検証アプリで確認し、c53bcceを標準配布先全3サーバーへ本番反映済み | fbp-db、fixed-file-manager-index-spec.md |
