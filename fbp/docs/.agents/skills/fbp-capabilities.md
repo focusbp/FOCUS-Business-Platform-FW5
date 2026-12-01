@@ -55,6 +55,7 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | 定期処理・webhook・LINE連携 | 標準対応／追加開発 | 登録設定・本人との紐付け・外部送信許可が必要。cron定義はテスト変更→リリースで反映 | fbp-cron、fbp-webhook |
 | 公式外部API連携・API認証・MCP | 条件付き | 提供元の公式API・設定・認証・権限を確認。Square OAuth callbackもget_APP_URLで生成し、登録URLとauthorize／token交換の値を一致させる（手順・サンプル更新、Square実接続は未検証） | fbp-api-auth、fbp-mcp-server、fbp-square-oauth |
 | chatGPT()のJSON応答・AI判定 | 標準helper／追加開発 | プログラムで読む応答はJSON形式・必須項目・許可値を明示し、API状態と内容を検証して上限付き再生成。現行helperはJSON Schema指定の引数を持たず、プロンプトのみで形式保証はしない。厳密な形式制約は対応APIを使うアプリ実装等で行い、拒否・途中切れ・外部操作の重複を別途扱う | fbp-chatgpt、lib/Controller_class.php |
+| FOCUS2の復旧メール・Master再設定URL | アプリ固有／検証済み | 独自APIとDSP内部スコープで、有効なMember/DNAの一意の登録済みメールへ固定テンプレートで送信。Masterの自動メール復旧は対象外。認証済みMasterは管理画面からMaster自身を含む3種別へ再設定URLを発行可能。発行時の鍵・パスワード・セッションを保持し、期限・一回利用・世代・送信重複を確認 | fbp-passkey、app-focus2 docs/history.md・tests/passkey/recovery-mail.php・security.php・recovery-browser.cjs |
 | ローカル新規プロジェクト作成 | ローカルツール | 管理台帳・プロビジョニング・共用ソース配置・初期設定の正規入口を使う。利用者の継続許可に基づきMasterログイン設定では暗号化サーバーパスワードを自動取得し、サーバー内復号・専用pipeで認証する。途中失敗は最終設定から再開し、構築成功記録の後だけ通知する。共通frameworkの実装仕様とは分離 | local-new-project、scripts/docs/managed-login-provisioning.md、scripts/docs/registration-ready-20261119.md |
 | BCP Export の環境ガイド同梱 | 標準対応 | 管理者のZIPダウンロード時に共通テンプレートのENVIRONMENT.txtと参照付きAgent.mdを同梱。既存Agent.mdを保持し案内を追記、両文書のチェックサムを生成。単独復旧用でAuto Task非稼働、Python画像処理手順は対象外。実環境の自動採取は行わない | app/bcp_export/bcp_export.php、app/bcp_export/resources/ENVIRONMENT.txt。専用テストの隔離ZIPで64項目確認（2026-11-26） |
 | .datバックアップ・比較のローカル実行 | ローカルツール | 共通のスナップショット形式・機密性方針に従い、対象解決・SVN除外・各スクリプト操作をローカル側で扱う | fbp-dat-backup、local-dat-backup |

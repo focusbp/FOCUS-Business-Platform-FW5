@@ -116,6 +116,8 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 
 ### 登録画面の30分期限と復旧メールAPI
 
+- FOCUS2はアプリ所有のpasskey_recovery_apiを使い、共通OnetimecodeServiceを読み込まない。自動メールは有効なMember/DNA・一意の登録済みメール・パスワード認証併用に限定し、専用DSP内部スコープで復旧URLを発行する。Masterは認証済みMasterの管理画面から再設定URLを発行できる。メールAPIのMaster自動復旧とは区別する。3種別のボタン表示、MasterのURL登録・ログイン、API/DSP境界はアプリのtests/passkeyで検証する。
+
 - 自動復旧メールの件名・本文は運用側の固定テンプレートを、認証済みPOST本文のmail（subject/body）として受け取る。bodyの`{{passkey_recovery_url}}`だけをAPI内部で置換し、send_mail_stringのsensitive指定で送る。email_formatを本番で自動作成しない。ローカルworkerの正本はscripts/templates/passkey_recovery.json。テンプレート変更で送信済み・結果不明の受付を再送しない。
 
 - 登録専用のログイン証明、追加登録の確認証明、再設定URLからの登録、別端末の確認コード入力後の登録猶予は1800秒。再設定URLの3日・別端末URLの24時間の発行期限と、WebAuthn操作の120秒は別。鍵削除等の共通確認証明は従来の300秒を維持する。最初の鍵を通常セッションから登録する既存の例外は維持する。
