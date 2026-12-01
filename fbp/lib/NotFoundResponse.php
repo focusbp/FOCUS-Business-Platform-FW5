@@ -7,6 +7,19 @@ final class NotFoundResponse {
     public static function acceptsHtml(array $server, array $post, string $requestedClass): bool {
         $method = strtoupper((string) ($server['REQUEST_METHOD'] ?? 'GET'));
         $accept = strtolower((string) ($server['HTTP_ACCEPT'] ?? ''));
+        // Resource failures must not render a page: display() also queues page
+        // startup commands and would overwrite the management page's menu load.
+        $destination = strtolower(trim((string) ($server['HTTP_SEC_FETCH_DEST'] ?? '')));
+        if ($destination !== '' && !in_array($destination, ['document', 'iframe', 'frame'], true)) {
+            return false;
+        }
+        // Older clients may omit Fetch Metadata. Keep unspecified/wildcard
+        // Accept compatible, but exclude explicit image/CSS/font/etc. requests.
+        if ($accept !== '' && strpos($accept, 'text/html') === false
+            && strpos($accept, 'application/xhtml+xml') === false
+            && !preg_match('~^\s*\*/\*(?:\s*;[^,]*)?\s*$~D', $accept)) {
+            return false;
+        }
         return in_array($method, ['GET', 'HEAD'], true)
             && ($post['_call_from'] ?? '') !== 'appcon'
             && strtolower((string) ($server['HTTP_X_REQUESTED_WITH'] ?? '')) !== 'xmlhttprequest'
