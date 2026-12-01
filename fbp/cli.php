@@ -486,6 +486,20 @@ function cli_initial_project_setup_write_htaccess(Dirs $dir, array $data): bool 
 	return true;
 }
 
+function cli_initial_project_setup_public_page(Dirs $dir, string $root_class, string $root_function): void {
+    if ($root_class !== 'public_pages' || $root_function !== 'page') return;
+    $registry = create_db('public_pages_registry', $dir->datadir.'/public_pages_registry/',
+        $dir->appdir_fw.'/public_pages_registry/fmt/');
+    if (!$registry->select('function_name', 'page')) {
+        $page = [
+            'function_name' => 'page', 'title' => 'Home', 'enabled' => 1,
+            'sort' => 0, 'show_in_admin_links' => 1, 'link_requires_params' => 0,
+            'updated_at' => time(),
+        ];
+        $registry->insert($page);
+    }
+}
+
 function cli_initial_project_setup(Dirs $dir, array $data): array {
 	$data = ProjectEndpoints::validate($data);
 	cli_prepare_setting($dir);
@@ -536,6 +550,23 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 	$ffm_user = create_db("user", $dir->datadir . "/user/", $dir->appdir_fw . "/user/fmt");
 	$admin_list = $ffm_user->select("type", 0);
 	if (count($admin_list) > 0) {
+		// Resume only an unfinished bootstrap with the same administrator and project.
+		$existing = cli_get_setting_db($dir)->get(1) ?: [];
+		$admin = $admin_list[0];
+		$htaccess = rtrim($dir->basedir, '/') . '/.htaccess';
+		clearstatcache(true, $htaccess);
+		if (count($admin_list) === 1 && (!is_file($htaccess) || filesize($htaccess) === 0)
+			&& ($admin['login_id'] ?? '') === $login_id
+			&& password_verify($password, (string) ($admin['password'] ?? ''))
+			&& ($existing['project_release_code'] ?? '') === $project_release_code
+			&& ($existing['rewrite_rule_root'] ?? '') === $root_class
+			&& ($existing['rewrite_rule_function'] ?? '') === $root_function) {
+			cli_initial_project_setup_public_page($dir, $root_class, $root_function);
+			$htaccess_written = cli_initial_project_setup_write_htaccess($dir, $data);
+			cli_close_all_db();
+			return ['ok' => true, 'appcode' => $appcode, 'created_admin_user' => false,
+				'resumed' => true, 'htaccess_written' => $htaccess_written];
+		}
 		throw new Exception("Initial admin user already exists.");
 	}
 	$login_id_list = $ffm_user->select("login_id", $login_id);
@@ -594,17 +625,7 @@ function cli_initial_project_setup(Dirs $dir, array $data): array {
 		$ffm_setting->update($setting);
 	}
 
-    if ($root_class === 'public_pages' && $root_function === 'page') {
-        $registry = create_db('public_pages_registry', $dir->datadir.'/public_pages_registry/',
-            $dir->appdir_fw.'/public_pages_registry/fmt/');
-        if (!$registry->select('function_name', 'page')) {
-            $registry->insert([
-                'function_name' => 'page', 'title' => 'Home', 'enabled' => 1,
-                'sort' => 0, 'show_in_admin_links' => 1, 'link_requires_params' => 0,
-                'updated_at' => time(),
-            ]);
-        }
-    }
+    cli_initial_project_setup_public_page($dir, $root_class, $root_function);
 	$htaccess_written = cli_initial_project_setup_write_htaccess($dir, $data);
 	cli_close_all_db();
 
