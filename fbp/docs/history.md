@@ -700,3 +700,5 @@
 
 - `Controller::chatGPT_responses()`を追加。モデル・推論レベル・出力上限・指示・verbosityを呼出しごとに指定でき、本文・モデル・usage等を返す。既存chatGPT()は維持し、新helperは履歴共有なし・store:false・temperature非送信・入力出力全文のconsole記録なしとした。
 - 完了済みのテキストを収集し、API障害・拒否・途中切れ・空本文等は例外として返す。専用検証アプリで要求形式と主要失敗条件、gpt-6.1-solの実API短文生成を確認。利用アプリでも実ブラウザーから約1,000字の生成を確認。Skillと対応範囲リストへ追記。テスト反映済み、本番未反映。
+
+- Responses文章生成helperを含む06dd4a3を通常配布先3台へ本番反映。配布スクリプト正常終了と各配布元のController・Responses clientのハッシュ一致を確認。PHP 8.5で非推奨となる通信後処理もオブジェクト解放へ統一した。
