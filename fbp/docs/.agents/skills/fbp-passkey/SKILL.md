@@ -48,6 +48,13 @@ FBP管理ユーザーのパスキー認証・パスワード認証停止・全�
 - 共通ボタンは `Templates/_passkey_login_button.tpl`。アプリ側の対応APIと共通frameworkを一緒に配置する。旧 `passkey::page?view=login`、匿名のパスキー画面、登録完了後のログアウトは `login::page` へ戻す。認証済みの登録・鍵管理、URL復旧・他端末登録は専用画面を維持する。旧 `login::passkey_start` は互換用にCSRF付きPOSTでログアウトして通常ログイン画面へ戻す。
 - ログイン画面を開くだけでは解除せず、セッション切れ後のCookieによる自動ログインを維持する。GETやCSRF不一致で解除しない。認証をキャンセルするとログアウト状態のままになる。
 
+## 認証共通部品と失敗診断
+
+- `PasskeyApi` traitは共通版・FOCUS2・WaaのHTTP処理を担当し、`passkeyService`・`deliverTransfer`・`notifyRegistration`を各アプリが提供する。復旧対応とログアウト時の認証条件は明示的なポリシーメソッドで維持する。`PasskeyServiceOperations` traitはチャレンジ・CSRF・Origin・レート制限・署名検証を共有し、アプリのrepository・ユーザー検証・セッション失効処理を利用する。`PasskeyPage`は現行登録／復旧ポリシーを実装する共通版とFOCUS2の表示データを共有する。Waaの登録画面・認証ガードは固有条件を維持する。
+- `_passkey_diagnostics.tpl`はログイン、登録、パスキー本人確認の段階と経過時間を採取し、確認番号を表示する。サーバーの`passkey_diagnostic`ログと同じ番号で照合する。クライアント報告は信頼できる認証証跡ではない。認証UIの表示有無はWebAuthnの例外だけでは判別できず、`authentication_ui=unknown`とする。NotAllowedErrorをキャンセルやタイムアウトに断定しない。
+- 診断POSTは同じOrigin/CSRFとレート制限で保護し、列挙値・型・長さ・範囲を制限する。秘密値・資格情報・署名・例外本文・URLをログへ追加しない。通信待機は20秒、診断送信は5秒。ブラウザー認証のタイムアウトは既存optionsを使い、自動再試行しない。verify通信の失敗は登録・認証の完了不明として扱う。
+- 変更はテスト検証済み。本番配置では共通frameworkの新部品を先に配布してからアプリ側を更新する。回帰確認は共通版・各アプリの`tests/passkey/security.php`、共通の`direct-login-browser.cjs`と`diagnostics.php`を使用する。
+
 ## ID/Password併用と既存の停止状態
 
 - パスキーログイン後の「ID/Passwordのログインを停止しますか？」画面は廃止し、認証成功後は既存の遷移先へ直接進む。併用中はそのまま併用を続ける。現在のpassword_login_disabledを一括変更しない。
