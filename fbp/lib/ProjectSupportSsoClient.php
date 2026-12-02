@@ -40,7 +40,8 @@ class ProjectSupportSsoClient {
         // The local test gateway uses Basic auth in addition to the signed API.
         if((int)($s['force_testmode']??0)===1 && (parse_url($url,PHP_URL_HOST).(parse_url($url,PHP_URL_PORT)?':'.parse_url($url,PHP_URL_PORT):''))===($_SERVER['HTTP_HOST']??'') && isset($_SERVER['PHP_AUTH_USER'],$_SERVER['PHP_AUTH_PW']))$headers[]='Authorization: Basic '.base64_encode($_SERVER['PHP_AUTH_USER'].':'.$_SERVER['PHP_AUTH_PW']);
         $this->ctl->close_all_db();$c=curl_init($url.'?'.$q);curl_setopt_array($c,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15]);
-        $raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);curl_close($c);$out=is_string($raw)?json_decode($raw,true):null;
+        try{$raw=curl_exec($c);$status=curl_getinfo($c,CURLINFO_HTTP_CODE);}finally{unset($c);}
+        $out=is_string($raw)?json_decode($raw,true):null;
         if($status!==200||!is_array($out)||($out['ok']??false)!==true)throw new DomainException('サポートの認証を開始できません。管理メニューから再試行してください。');
         return $out;
     }

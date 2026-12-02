@@ -18,7 +18,7 @@ final class ManagedLoginHttp {
         curl_setopt_array($curl,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$body,CURLOPT_HTTPHEADER=>['Content-Type: application/json','X-API-KEY: '.$key,'X-API-TS: '.$ts,'X-API-SIGN: '.$sign],CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_WRITEFUNCTION=>static function($ch,$part)use(&$out){if(strlen($out)+strlen($part)>32768)return 0;$out.=$part;return strlen($part);}]);
         $basic=$httpBasic[parse_url($base,PHP_URL_HOST)]??null;
         if(is_array($basic)&&is_string($basic['username']??null)&&is_string($basic['password']??null))curl_setopt_array($curl,[CURLOPT_HTTPAUTH=>CURLAUTH_BASIC,CURLOPT_USERPWD=>$basic['username'].':'.$basic['password']]);
-        try{$ok=curl_exec($curl);$status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);}finally{curl_close($curl);}
+        try{$ok=curl_exec($curl);$status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);}finally{unset($curl);}
         if($ok===false||$status!==200)throw new RuntimeException('Management login communication failed.');
         $result=json_decode($out,true,16,JSON_THROW_ON_ERROR);
         if(!is_array($result)||($result['ok']??false)!==true)throw new RuntimeException('Management login denied.');return $result;
