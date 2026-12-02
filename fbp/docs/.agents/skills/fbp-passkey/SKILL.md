@@ -145,3 +145,7 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 ## 登録済みパスキーの確認のみでの削除
 
 通常のpassword/remember/passkeyセッションでは、削除確認後にconfirmed=1とCSRFを付けてrevokeを呼ぶ。所有者・ユーザー有効性・epoch・Origin・CSRFを検証し、削除対象だけを失効させる。ログアウト、identity/epochの変更、他の鍵の一括失効はしない。追加登録の認証とパスワードログイン停止時の各RP最後の鍵の保護を維持する。短期運用ログインは明示確認フラグだけで削除できず、従来の実パスキー確認を必要とする。管理ダイアログと独立管理ページの両方で通常ユーザーへパスワード入力を出さない。
+
+### 設定相談リンクのコンテキスト
+
+共通の相談リンクはPasskeyConfigの実利用先app_codeと画面種別screenを渡す。共有配布元のproject_release_codeを代用しない。login、registration、registration_prompt、recovery_registration、transfer_registrationを区別し、登録トークンやメールアドレスをURLに含めない。相談アプリの台帳照合・環境候補の確認はアプリ側の責務で、リンクの値は本人確認や送信許可には使わない。

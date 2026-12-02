@@ -17,6 +17,9 @@ final class ManagementAuthentication {
     public static function registrationPrompt(Controller $ctl, bool $respond = true): void {
         header('Cache-Control: no-store');
         $ctl->assign('base_template_dir',__DIR__.'/../Templates');
+        require_once __DIR__.'/../app/passkey/PasskeyConfig.php';
+        try{$config=PasskeyConfig::load($ctl);$appCode=$config['app_code'];}catch(Throwable $e){$appCode='';}
+        $ctl->assign('passkey_prompt_appcode',$appCode);
         $ctl->assign('passkey_prompt_register_url',$ctl->get_APP_URL('passkey','page'));
         $ctl->show_multi_dialog('passkey-required',__DIR__.'/../Templates/_passkey_registration_prompt.tpl','パスキーを登録してください',520,null,['modal_flg'=>1]);
         if ($respond) $ctl->res();

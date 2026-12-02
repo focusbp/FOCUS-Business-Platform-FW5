@@ -22,6 +22,7 @@ class login {
         if ($available) {
             $service=new PasskeyService($ctl);
             $ctl->assign('passkey_login',[
+                'app_code'=>$service->config['app_code'],
                 'endpoint'=>$ctl->get_APP_URL('passkey','api'), 'csrf'=>$service->csrf(),
                 'window'=>$ctl->get_windowcode(), 'cookie_path'=>parse_url($ctl->get_APP_URL(),PHP_URL_PATH),
             ]);
