@@ -3684,6 +3684,17 @@ class Controller_class implements Controller {
 		return $this->ai_completion_request("chatGPT", "chatgpt_history", $prompt_or_smartytemplate, $role, $temperature, $tokens, $key, $url, $model);
 	}
 
+	/** Stateless text generation through Responses; throws on errors, refusal or truncation. */
+	function chatGPT_responses(string $input, array $options = []): array {
+		require_once __DIR__ . '/OpenAIResponsesClient_class.php';
+		$setting = $this->get_setting();
+		$options += ['model' => (string)($setting['chatgpt_api_model'] ?? '')];
+		$this->close_all_db();
+		return (new OpenAIResponsesClient())->request(
+			(string)($setting['chatgpt_api_key'] ?? ''), (string)($setting['chatgpt_api_url'] ?? ''), $input, $options
+		);
+	}
+
 	function chatGPT_image_analysis($prompt_or_smartytemplate, array $image_paths, $temperature = 0, $tokens = 1000, $mode = "api") {
 
 		if (endsWith($prompt_or_smartytemplate, ".tpl")) {

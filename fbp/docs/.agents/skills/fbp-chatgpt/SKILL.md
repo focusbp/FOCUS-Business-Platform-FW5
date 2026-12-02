@@ -49,3 +49,24 @@ actionはreplyまたはsearchのみ。選んだactionに必要なフィールド
 
 公式仕様: [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
 現行helperの確認先: `fbp/lib/Controller_class.php` の chatGPT、chatGPT_get_last_response、ai_completion_request。
+
+## Responsesによる文章生成
+
+- `Controller::chatGPT_responses(string $input, array $options = []): array` を使える。既存の`chatGPT()`とは別の、履歴を共有しない文章専用helper。入力は文字列そのもので、末尾`.tpl`の自動展開や画像・toolsは扱わない。
+- 戻り値は`text`・`id`・`model`・`usage`。HTTP/APIエラー、拒否、未完了、途中切れ、空本文、未対応の出力は例外となる。`chatGPT_get_last_response()`の対象ではない。呼出し側で例外を利用者向けに処理し、完成原稿や成功として保存しない。
+- オプションは`model`（省略時システム設定）、`instructions`、`reasoning_effort`、`max_output_tokens`（既定16000、1〜128000）、`verbosity`、`timeout`（秒、既定300、1〜600）。モデル側の上限・対応する推論レベルは別途確認する。未対応オプションは拒否する。
+- 認証キーと送信先はシステム設定を使用。HTTPSのChat Completions URLは末尾をResponsesへ変換し、Responses URLはそのまま使用する。任意の利用者入力から送信先や認証キーを指定しない。
+- `store:false`で送信し、temperatureを送らない。入力・出力全文やキーをconsoleへ記録せず、APIエラーはHTTP状態・エラーコードを返す。DBを閉じてから通信する。既存の`chatGPT()`の引数・応答・履歴動作は変えない。
+- GPT-6.1 Solの正式名は`gpt-6.1-sol`。推論レベルは`low`・`medium`・`high`・`xhigh`・`max`。確認時点の[モデル仕様](https://developers.openai.com/api/docs/models/gpt-6.1-sol)に基づく。モデルの対応条件は利用時にも確認する。
+
+```php
+$result = $ctl->chatGPT_responses($input, [
+    'model' => 'gpt-6.1-sol',
+    'instructions' => $instructions,
+    'reasoning_effort' => 'medium',
+    'max_output_tokens' => 24000,
+]);
+$body = $result['text'];
+```
+
+実装: `lib/OpenAIResponsesClient_class.php`と`Controller::chatGPT_responses`。共通検証アプリで、実APIの短文生成と要求形式・複数テキスト出力・拒否・途中切れ・空応答・HTTP/API失敗を確認する。
