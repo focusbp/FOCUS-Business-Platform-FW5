@@ -1,4 +1,7 @@
 {
+  "user.email.passkey_invite_intro": "アカウントを作成しました。以下のリンクからパスキーを登録してご利用を開始してください。",
+  "user.email.passkey_invite_link_label": "パスキー登録URL",
+  "user.email.passkey_invite_login": "登録画面を開いてから30分以内に登録してください。登録後は、次のログインURLから「パスキーでログイン」を選んでください。",
   "setting.not_found_page": "404ページ",
   "setting.not_found_page.help": "未設定時は標準404。ログイン不要の表示用Class・Functionを指定してください。",
   "setting.standard_screen_responsive": "標準画面レスポンシブ",

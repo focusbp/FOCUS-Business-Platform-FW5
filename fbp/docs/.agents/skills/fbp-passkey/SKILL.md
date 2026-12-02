@@ -109,6 +109,7 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 
 ## 再設定URLから直接パスキー登録する選択動作
 
+- 共通ユーザー管理のCSV追加は、各ユーザーの登録メールへ専用 `passkey_token_page` のパスキー登録URLとログインURLを送る。URLは3日有効。本文はパスキー登録・画面を開いてから30分以内・登録後のパスキーログインを案内し、ID／初期パスワードを送らない。アプリの `token_enrollment.php` 選択に依存しない。手動追加は引き続きURL表示・コピーのみ。旧招待／復旧メールの `token_page` の選択動作は維持する。検証は専用検証アプリのtests/user/csv-passkey-mail.phpと既存の登録URL検証を使う。
 - 共通ユーザー管理の「パスキー再設定」は、メールアドレス入力やメール作成を挟まず、専用 `password_reset::passkey_token_page` の再設定URLを発行する。表示は `fbp-dialog` のURL表示・コピーのテンプレートを使う。有効期間は3日、再発行で旧URLは無効。無効ユーザーとパスワード認証停止中のユーザーには発行しない。URL閲覧だけで旧鍵・セッションを失効させない。
 - 初めてのサイトへ届いた登録URLはwindowID Cookieがない状態で検証する。登録用grantを保存してHTTPリダイレクトする前に、Controllerが選んだ正規のwindow IDをアプリ範囲のSecure・SameSite=Lax・セッションCookieへ保存する。windowIDは既存JavaScriptが読むためHttpOnlyにせず、PHP認証セッションCookieとは区別する。描画後のJavaScriptだけにCookie確立を任せると、リダイレクト先でgrantを見失う。専用検証アプリのtests/passkey/reset-first-visit-browser.cjsは実FBP入口でCookieなし→登録→パスキーログイン→URL再利用拒否を確認する。
 - 既存の招待・メールURL `token_page` は、アプリの `classes/app/password_reset/token_enrollment.php` が厳密なtrueを返す配置で直接登録になる。独自認証・ユーザーDSPとの互換性を確認してから選択する。未配置では既存の再設定動作を維持する。専用 `passkey_token_page` は共通認証向けのパスキー登録入口で、この設定に依存しない。

@@ -1,4 +1,7 @@
 {
+  "user.email.passkey_invite_intro": "您的账号已创建。请使用以下链接注册通行密钥，开始使用。",
+  "user.email.passkey_invite_link_label": "通行密钥注册网址",
+  "user.email.passkey_invite_login": "请在打开注册页面后30分钟内完成注册。注册后，请打开以下登录网址并选择使用通行密钥登录。",
   "setting.not_found_page": "404页面",
   "setting.not_found_page.help": "留空时使用默认404。请指定无需登录、仅显示页面的Class和Function。",
   "base.app_name": "FOCUS 商务平台",

@@ -1,4 +1,7 @@
 {
+  "user.email.passkey_invite_intro": "您的帳號已建立。請使用以下連結註冊通行金鑰，開始使用。",
+  "user.email.passkey_invite_link_label": "通行金鑰註冊網址",
+  "user.email.passkey_invite_login": "請在開啟註冊頁面後30分鐘內完成註冊。註冊後，請開啟以下登入網址並選擇使用通行金鑰登入。",
   "setting.gmo.title": "GMO青空网络银行",
   "setting.gmo.application": "申请API访问",
   "setting.gmo.explanation": "API说明",

@@ -1,4 +1,7 @@
 {
+  "user.email.passkey_invite_intro": "Your account has been created. Use the link below to register a passkey and get started.",
+  "user.email.passkey_invite_link_label": "Passkey registration URL",
+  "user.email.passkey_invite_login": "Complete registration within 30 minutes of opening the registration page. Then open the login URL below and choose to sign in with a passkey.",
   "setting.gmo.title": "GMO Aozora Net Bank",
   "setting.gmo.application": "Apply for API access",
   "setting.gmo.explanation": "About the bank API",

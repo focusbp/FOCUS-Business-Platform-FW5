@@ -479,7 +479,7 @@ class user {
 			$id = $this->ffm->insert($insert_data);
 
 			try{
-				$this->send_account_access_mail($ctl, (int) $id);
+				$this->send_account_access_mail($ctl, (int) $id, 'passkey_invite');
 			}catch(Exception $e){
 				echo $e;
 			}
@@ -577,7 +577,9 @@ class user {
 		$this->ffm->update($data);
 
 		$mail_data = $data;
-		$mail_data["reset_url"] = $ctl->get_APP_URL("password_reset", "token_page", ["token" => $token]);
+		$passkey_invite = $purpose === 'passkey_invite';
+		$mail_data["reset_url"] = $ctl->get_APP_URL("password_reset", $passkey_invite ? "passkey_token_page" : "token_page", ["token" => $token]);
+		if ($passkey_invite) $mail_data["login_url"] = $ctl->get_APP_URL("login", "page");
 		$mail_data["reset_expires_at"] = $ctl->create_ValueFormatter()->format_datetime($expires_at);
 		$setting = $ctl->get_setting();
 		$ctl->assign("data", $mail_data);
@@ -585,7 +587,7 @@ class user {
 		$dirs = new Dirs();
 		// Recovery is independent of the credential type (password today, passkey later).
 		$recovery = $purpose === "recovery";
-		$template_path = $dirs->get_class_dir("user") . ($recovery ? "/Templates/default_account_recovery.tpl" : "/Templates/default_account_invite.tpl");
+		$template_path = $dirs->get_class_dir("user") . ($passkey_invite ? "/Templates/default_passkey_invite.tpl" : ($recovery ? "/Templates/default_account_recovery.tpl" : "/Templates/default_account_invite.tpl"));
 
 		return [
 			"data" => $mail_data,
