@@ -78,7 +78,7 @@ class OpenAIResponsesClient {
             $raw = curl_exec($curl);
             if ($raw === false) throw new RuntimeException('文章生成APIとの通信に失敗しました（通信コード '.curl_errno($curl).'）。');
             $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        } finally { curl_close($curl); }
+        } finally { unset($curl); }
         try { $response = json_decode($raw, true, 512, JSON_THROW_ON_ERROR); }
         catch (JsonException $e) { throw new RuntimeException('文章生成APIから不正な応答を受信しました。'); }
         if (!is_array($response)) throw new RuntimeException('文章生成APIから不正な応答を受信しました。');
