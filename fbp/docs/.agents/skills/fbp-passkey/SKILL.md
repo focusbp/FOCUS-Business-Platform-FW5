@@ -128,8 +128,9 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 
 - FOCUS2はアプリ所有のpasskey_recovery_apiを使い、共通OnetimecodeServiceを読み込まない。自動メールは有効なMember/DNA・一意の登録済みメールに限定し、パスワード認証停止中も対象として、専用DSP内部スコープで復旧URLを発行する。Masterは認証済みMasterの管理画面から再設定URLを発行できる。メールAPIのMaster自動復旧とは区別する。3種別のボタン表示、MasterのURL登録・ログイン、API/DSP境界はアプリのtests/passkeyで検証する。
 
-- 自動復旧メールの件名・本文は運用側の固定テンプレートを、認証済みPOST本文のmail（subject/body）として受け取る。bodyの`{{passkey_recovery_url}}`だけをAPI内部で置換し、send_mail_stringのsensitive指定で送る。email_formatを本番で自動作成しない。ローカルworkerの正本はscripts/templates/passkey_recovery.json。テンプレート変更で送信済み・結果不明の受付を再送しない。
-- 固定テンプレートには再設定URLとログインURLを記載する。`{{login_url}}`は送信元workerが管理台帳のアプリ入口と再設定先ホストから生成し、署名前に置換する。相談URLのパス・クエリは流用しない。受信APIへはログインURLを展開済みの本文と再設定用プレースホルダーを渡すため、従来の受信APIでも両URLを記載できる（2026-12-03）。
+- 再発行・復旧メールの正本はframeworkの `app/passkey/Templates/recovery_mail.json` と `enrollment_mail.json`。PasskeyMailが件名・本文・登録/再設定URL・login/pageのURLを生成し、sensitive指定で送る。email_formatを本番で自動作成しない。登録専用URLの追加登録と、既存鍵を置き換える再設定の動作は混ぜない。
+- PasskeyRecoveryMailに署名済み受付後の一意照合・receipt・回数制限・送信結果の共通処理を集約。FOCUS2はユーザー種別・トークン保存・DSPスコープのアダプターだけを保持する。従来のpasskey_recovery_api入口とreceipt領域は互換維持し、既存受付を再送しない。旧クライアントのmailは形式検査のみ行い、実際のメールはframeworkの固定テンプレートで生成する。mail省略にも対応。
+- ローカルworkerの旧テンプレートパスはframeworkの正本への参照。未更新の受信APIとの互換のためmailと展開済みlogin URLを渡す経路を残すが、更新済み受信側では採用しない。共通化は2026-12-03に3サービスの隔離DSP/FFM・ブラウザーと既存workerでテスト済み、本番配布待ち。
 
 - 登録専用のログイン証明、追加登録の確認証明、再設定URLからの登録、別端末の確認コード入力後の登録猶予は1800秒。再設定URLの3日・別端末URLの24時間の発行期限と、WebAuthn操作の120秒は別。鍵削除等の共通確認証明は従来の300秒を維持する。最初の鍵を通常セッションから登録する既存の例外は維持する。
 - 共通認証向け`passkey_recovery_api::send`はPOSTとHMAC、署名クエリのbody_sha256を検証し、登録済みメールが一意に一致する有効ユーザーにだけパスキー専用URLを送る。氏名で本人判定せず、メール書換え・認証停止解除・URL返却はしない。無効ユーザー・複数一致・未対応の独自認証や独自ガードは自動復旧せず管理者対応。ID/Passwordの停止だけを理由にパスキー復旧を拒否しない。要求先ホストも対象環境の登録ホストだけに限定する。

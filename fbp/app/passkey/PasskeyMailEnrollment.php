@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/PasskeyMail.php';
 /** Mailbox proof permits one additional credential, never a login or a key reset. */
 trait PasskeyMailEnrollment {
     public function requestMailEnrollment(string $email): void {
@@ -36,14 +37,11 @@ trait PasskeyMailEnrollment {
         ];
         $this->repo->mailEnrollments->insert($ticket);
         $url.='#'.$token;
-        $body="パスキー登録用のURLをお送りします。\n\n".$url
-            ."\n\n有効期間は3日間です。最新の登録URLだけが有効です。\n"
-            ."URLを開いてから30分以内に登録してください。\n登録後はパスキーでログインしてください。\n"
-            ."登録済みのパスキーは引き続き利用できます。\nお心当たりがない場合は、このメールを破棄してください。\n";
+        $mail=PasskeyMail::render($this->ctl,'enrollment',$url);
         // Persist the new ticket before SMTP and release all locks; an uncertain send is not retried.
         $this->ctl->close_all_db();
         try {
-            $this->ctl->send_mail_string(null,$u['email'],'パスキー登録URLのご案内',$body,null,true,['sensitive'=>true]);
+            PasskeyMail::deliver($this->ctl,$u['email'],$mail);
         } catch (Throwable $e) {
             throw new RuntimeException('メールの送信完了を確認できませんでした。受信メールをご確認ください。届かない場合は、しばらく待って再発行してください。');
         }
