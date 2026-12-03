@@ -129,7 +129,7 @@
 | base_url | その実配置の正規ルートURL。fbp/app.phpやクエリを含めない |
 | issuer_base_url | 固定の管理アプリ正規ルート。ブラウザー入力を接続先にしない |
 | issuer | 管理アプリ側のみtrue。project_release_codeもapp-soshikikaikakuであることを検証 |
-| allowed_base_urls | 管理アプリの登録済み独自ドメイン等を使う場合の明示的な追加ルート。PasskeyConfigのOrigin検証も必須 |
+| allowed_base_urls | 発行元・受信先の登録済み独自ドメイン等を使う場合の明示的な追加ルート。各アプリのRP/Origin検証も必須。受信側の照会・券・同一Originフォームは実際の操作先URLへ束縛する |
 | test_root | 管理アプリ側のテストURLルート。各アプリのcode_dirを下に付ける |
 | enabled_targets | 管理アプリが発行を許可する宛先の正規ルートURL一覧 |
 | test_credentials | テストAPI資格情報が本番台帳と異なる場合の既存資格情報。宛先URL単位で指定 |

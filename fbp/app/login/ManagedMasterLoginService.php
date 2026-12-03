@@ -14,6 +14,8 @@ final class ManagedMasterLoginService {
     }
     function __construct(private Controller $ctl,private $transport=null){
         self::requireSupportedLogin($ctl);$this->cfg=ManagedLoginConfig::load($ctl);
+        // The management app can also receive a login on one of its allowed entries.
+        $this->cfg['base_url']=$this->cfg['request_base_url'];
         $this->repo=new PasskeyRepository($ctl);$this->tickets=$ctl->db('master_ticket','login');$this->tickets->set_strict_field_length(true);
     }
     static function code(mixed $value): string {if(!is_string($value)||!preg_match('/^[A-Za-z0-9_-]{43}$/D',$value))throw new RuntimeException('Invalid capability.');return $value;}

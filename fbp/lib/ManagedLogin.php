@@ -35,6 +35,13 @@ final class ManagedLoginHttp {
     }
 }
 final class ManagedLoginConfig {
+    /** Bind receiver permits and tickets to one explicitly configured RP entry. */
+    static function receiverBase(array $cfg,string $current,string $origin): string {
+        $allowed=[ManagedLoginHttp::base($cfg['base_url']??'')];
+        foreach($cfg['allowed_base_urls']??[] as $alias)$allowed[]=ManagedLoginHttp::base($alias);
+        if(!in_array($current,$allowed,true)||$origin!=='https://'.parse_url($current,PHP_URL_HOST))throw new RuntimeException('ログイン先の設定が一致しません。');
+        return $current;
+    }
     static function load(Controller $ctl): array {
         $file=$ctl->dirs->datadir.'/_common/managed_login.php';
         if(!is_file($file))throw new RuntimeException('管理アプリからのログインが未設定です。');
@@ -42,9 +49,9 @@ final class ManagedLoginConfig {
         if(!is_array($cfg)||($cfg['enabled']??false)!==true||!in_array($cfg['environment']??null,['test','production'],true))throw new RuntimeException('管理アプリからのログインが未設定です。');
         $cfg['base_url']=ManagedLoginHttp::base($cfg['base_url']??'');$cfg['issuer_base_url']=ManagedLoginHttp::base($cfg['issuer_base_url']??'');
         $pk=PasskeyConfig::load($ctl);$current=rtrim(preg_replace('/^http:/','https:',$ctl->get_APP_URL()),'/');
-        $allowed=[$cfg['base_url']];
-        if(($cfg['issuer']??false)===true)foreach($cfg['allowed_base_urls']??[] as $alias)$allowed[]=ManagedLoginHttp::base($alias);
-        if(!in_array($current,$allowed,true)||$pk['origin']!=='https://'.parse_url($current,PHP_URL_HOST))throw new RuntimeException('ログイン先の設定が一致しません。');
+        $request=self::receiverBase($cfg,$current,$pk['origin']);
+        // Issuer identity stays canonical; receiver tickets use the actual allowed entry.
+        if(($cfg['issuer']??false)!==true)$cfg['base_url']=$request;
         $cfg['request_base_url']=$current;return $cfg;
     }
 }
