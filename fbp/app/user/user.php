@@ -233,9 +233,7 @@ class user {
                 $service = new PasskeyService($ctl);
                 $id = (int) $ctl->POST('id');
                 $data = $service->repo->user($id);
-                if ($service->repo->passwordLoginDisabled($id)) {
-                    throw new RuntimeException($ctl->t('user.passkey_reset.disabled'));
-                }
+                // This URL replaces passkeys without re-enabling password login.
                 $token = bin2hex(random_bytes(24));
                 $data['password_reset_token_hash'] = hash('sha256', $token);
                 $data['password_reset_token_expires_at'] = time() + $this->password_reset_token_ttl;

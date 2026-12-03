@@ -33,7 +33,7 @@ final class RecoveryMail {
         $row=['request_key'=>$key,'payload_hash'=>$hash,'state'=>'no_match','created_at'=>time()];
         if (count($matches)!==1) {$row['state']=$matches?'manual':'no_match';$receipt->insert($row);return ['state'=>$row['state']];}
         $user=$service->repo->user((int)$matches[0]['id']);
-        if ($service->repo->passwordLoginDisabled((int)$user['id'])) {$row['state']='manual';$receipt->insert($row);return ['state'=>'manual'];}
+        // Password-login opt-out does not disable enrollment through the registered mailbox.
         $service->repo->rate('recovery-mail:'.hash('sha256',strtolower($user['email'])),3,3600);
         $token=bin2hex(random_bytes(24));
         $user['password_reset_token_hash']=hash('sha256',$token);

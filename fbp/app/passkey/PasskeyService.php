@@ -108,7 +108,7 @@ final class PasskeyService {
         $rows=$this->repo->users->select('password_reset_token_hash',$hash,true);
         if(count($rows)!==1)throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
         $u=$this->allowedUser((int)array_values($rows)[0]['id']);
-        if((int)($u['password_reset_token_expires_at']??0)<=time()||$this->repo->passwordLoginDisabled((int)$u['id']))throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
+        if((int)($u['password_reset_token_expires_at']??0)<=time())throw new RuntimeException('登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。');
         $i=$this->repo->identity((int)$u['id']);
         $this->ctl->set_session('passkey_pending',null);
         $this->ctl->set_session('passkey_recovery',['user_id'=>(int)$u['id'],'token_hash'=>$hash,'epoch'=>$i['epoch'],'rp'=>$this->config['rp_id'],'origin'=>$this->config['origin'],'expires'=>min(time()+self::REGISTRATION_TTL,(int)$u['password_reset_token_expires_at']),'new_handle'=>self::encode(random_bytes(32))]);
@@ -118,7 +118,7 @@ final class PasskeyService {
         $error='登録用URLが無効か、有効期限が切れています。管理者に再発行を依頼してください。';
         if(!is_array($g)||($g['expires']??0)<=time()||($g['expires']??0)>time()+self::REGISTRATION_TTL||($g['rp']??'')!==$this->config['rp_id']||($g['origin']??'')!==$this->config['origin'])throw new RuntimeException($error);
         $u=$this->allowedUser((int)($g['user_id']??0));$i=$this->repo->identity((int)$u['id']);
-        if($this->repo->passwordLoginDisabled((int)$u['id'])||(int)($u['password_reset_token_expires_at']??0)<=time()||empty($u['password_reset_token_hash'])||!hash_equals((string)$u['password_reset_token_hash'],(string)($g['token_hash']??''))||!hash_equals($i['epoch'],(string)($g['epoch']??''))||strlen(self::decode($g['new_handle']??'',32))!==32)throw new RuntimeException($error);
+        if((int)($u['password_reset_token_expires_at']??0)<=time()||empty($u['password_reset_token_hash'])||!hash_equals((string)$u['password_reset_token_hash'],(string)($g['token_hash']??''))||!hash_equals($i['epoch'],(string)($g['epoch']??''))||strlen(self::decode($g['new_handle']??'',32))!==32)throw new RuntimeException($error);
         return $u;
     }
     public function recoveryExpires(): int {$this->recoveryUser();return (int)$this->ctl->get_session('passkey_recovery')['expires'];}
