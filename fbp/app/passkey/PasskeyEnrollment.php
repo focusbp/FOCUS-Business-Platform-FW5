@@ -6,10 +6,11 @@ trait PasskeyEnrollment {
         $keys=$this->repo->active((int)$u['id'],$this->config['rp_id']);
         if(count($keys)>=10) throw new RuntimeException('このサイトには10件まで登録できます。');
         $w=$this->webauthn();
-        $exclude=array_map(static fn($k)=>self::decode($k['credential_id'],1023),$keys);
         $label=$this->keyLabel($u);
         $handle=$i['user_handle'];
-        $a=$w->getCreateArgs(self::decode($handle,32),$label,$label,120,true,true,null,$exclude);
+        // Permit another registration with the same provider. Keep old server records active;
+        // exact credential IDs still have to be unique when verifying the new credential.
+        $a=$w->getCreateArgs(self::decode($handle,32),$label,$label,120,true,true,null,[]);
         $a->publicKey->pubKeyCredParams=[(object)['type'=>'public-key','alg'=>-7]];
         $this->pending($mail?'mail-register':($recovery?'recovery-register':($transfer?'transfer-register':'register')),$w->getChallenge()->getBinaryString(),$u);
         return $a->publicKey;
