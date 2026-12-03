@@ -170,10 +170,12 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 
 - メール再発行画面は共通CSSのsection固定幅を画面内で幅100%へ上書きし、専用bodyクラスで最小幅を解除する。PC・320/390pxの横はみ出しと既存バリデーションを検証し、2026-12-03に共通frameworkへ本番反映済み。
 
-### 再設定・別端末も追加登録へ統一（2026-12-03、開発検証済み・本番未反映）
+### 再設定・別端末も追加登録へ統一（2026-12-03、本番反映済み）
 
 - 利用者指定で再設定URLの全失効を廃止。PasskeyEnrollmentのregisterOptions/registerを共通版・FOCUS2・Waaで使い、既存鍵・epoch・user_handle・ログイン状態・パスワード停止設定を保持する。別端末登録も同じ追加処理を使う。登録完了のログイン画面リンクはログアウトを呼ばない。
 - 管理画面発行・匿名メール再発行・署名付きメールAPIはPasskeyMailEnrollmentの共通発行を使い、mail_enrollmentへissued_byを追加。0は既存のメール対象条件、正のIDは認証済み管理者の発行とし、利用時も有効な管理者か確認する。Master・メールなしの対象への管理者発行を許可し、FOCUS2のメールはMember/DNAのみを維持する。3日・grant30分・Origin/CSRF・UV・RP・上限10鍵・一回使用を維持。
 - メールと管理者URLの再発行は同一ユーザーの旧チケットと旧形式URL・開いたgrantを無効化する。別端末の確認コード・24時間の有効期間・一回使用は別途維持する。既存mail_enrollmentはissued_by=0として形式更新し保持する。
 - 旧passkey_token_page/token_enrollmentの有効URLは追加登録として互換維持。以前の実装でnew_handleを持つ開いたgrantは再度元URLを開く必要がある。通常のパスワード再設定・ユーザー削除・確認付きCLI復旧の失効動作は変更しない。
 - app-fwtest tests/passkey/mail-enrollment.phpのadditiveモードで3対象の管理者DSP・Master/メールなし・別端末・旧形式URL・旧鍵実署名・最新URL・形式更新を確認。メール再発行の競合・実ブラウザーと共通/FOCUS2 recovery-mail.phpも使用する。
+
+- 共通コードc4ed9d6を通常配布先3台へ、FOCUS2 r1165を共有17環境、Waa r147を1環境へ本番反映。全release成功・正常終了、配布元4,248通常ファイル一致、全18環境と独自ドメインの公開画面・登録API、代表4入口のリンク操作を確認。実利用者へのメール送信・鍵の変更は未実施。
