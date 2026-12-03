@@ -89,6 +89,7 @@ FBPへ到達する公開URLのルート表示・旧URL転送・404は、シス�
 - `publicsite_minimal.css` は、公開側Ajaxで使う共通部品とフォームの薄い土台だけを持つ。対象は Screen Log、`multi_dialog`、エラー表示、通知、公開側フォームの明示クラス、helper 出力の `.field_edit`、ダウンロード進捗、文字数カウンタ、datepicker周辺、`fbp-original-select`、`year_month_picker_panel` とし、管理画面向けの広い `button` / `form` / `table` / 見出しCSSは入れない。
 - フレームワークの `appstyle.css` で Ajax 共通部品、dialog、Screen Log、datepicker、original select、download、notification、wordcounter などを変更する場合は、同じ変更が `publicsite_minimal.css` にも必要か必ず確認する。公開側 minimal で使う部品なら、広い管理画面CSSをコピーせず、対象コンポーネントの最小CSSだけを `publicsite_minimal.css` に反映する。
 - 公開側でプレーンテキストを改行表示する場合は `{$value|public_text nofilter}` を使う。`public_text` は既存データの `<br>` / `<br/>` を改行文字へ正規化し、残りのHTMLをエスケープしてから改行を表示する。`nofilter` はこの修飾子が安全なHTMLへ変換済みの出力にだけ付ける。HTMLを許可する要件では、無条件の `nofilter` ではなく用途に応じて安全な許可形式（例: markdown）を選ぶ。
+- `<br>` も文字として保持する改行表示には `{$value|escape:"force"|nl2br nofilter}` を使う。通常の `escape|nl2br nofilter` は自動エスケープとの組合せで未エスケープ出力になるため使わない。理由と表示方式の選択は [Smartyでのテキスト表示](../smarty-text-display.md) を参照する。
 - 既存互換の通常 `show_public_pages()` では `appstyle.css` が読み込まれる。管理画面向けの広い `button` / icon / `.listbutton` 系CSSが公開側UIに干渉する場合があるため、新規UIは `minimal` へ寄せ、公開アプリ側のCSSで色・余白・角丸・アイコンサイズを明示して設計する。
 
 ## public minimal forms

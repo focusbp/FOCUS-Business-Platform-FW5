@@ -1,3 +1,8 @@
+## 2026-12-03 Smartyの改行表示ルールをSkillへ追加
+
+- アプリ側に残っていた`escape|nl2br nofilter`による未エスケープ出力を受け、テキスト表示の共通参照を追加し、公開ページ・Original Screen・ダイアログの各Skillから案内。文字保持は`escape:"force"|nl2br nofilter`、既存brの改行化はpublic_text、Markdownは安全モードを使い分ける。対応範囲リストも参照先を更新。
+- 通常escapeが自動エスケープ有効時に省略される生成コードと、force指定による保持を確認。3 Skillの形式検査と差分検査が成功。ドキュメントのみの変更で、共通framework実装・本番配布は変更していない。
+
 ## 2026-12-02 PHP 8.5厳密設定での管理ログイン・サポートSSO通信
 
 - ManagedLoginHttpとProjectSupportSsoClientのcurl_closeをfinallyでのオブジェクト解放へ変更。PHP 8.5で非推奨となった呼出しが、厳密エラー設定のアプリで通信成功後に例外化して認証を中断していた。署名・許可照会・単回券・CSRF・ユーザー確認は変更しない。

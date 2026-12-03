@@ -51,6 +51,7 @@ description: Build custom note management screens when requested or Standard Scr
 - エラー時に `show_multi_dialog()` 再実行や `reload_work_area()` をしない
 - 一覧の Ajax 更新は、必要な領域だけ `reload_area()` する
 - `fields_form_direct` / `fields_form_original` / `fields_view_direct` を優先する
+- 手書きの文字・改行・Markdown表示は [Smartyでのテキスト表示](../smarty-text-display.md) に従う。`escape|nl2br nofilter` は使わず、文字を保持した改行表示には `escape:"force"|nl2br nofilter` を使う。
 - 検索フォームは `references/search-pattern.md` の `db_exe` 型自動検索を優先する
 - Original Screen では原則 `style.css` を作らない
 - 画面専用 CSS が必要な場合は、対象 tpl に直接 `<style>` を書く

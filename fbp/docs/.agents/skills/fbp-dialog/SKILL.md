@@ -81,6 +81,7 @@ private function normalize_datetime_to_timestamp($value): int
 - `res_error_message()` を使う場合、表示先タグ（`error_項目名`）が存在することを必ず事前確認する。表示タグを設置できない導線（フォーム未描画前・一覧ボタン直叩き等）では `show_notification_text()` を使う。
 - Smarty tpl 内の `<style>` では、CSS の `{}` が Smarty 構文として解釈されないように、必ず `{literal}` ... `{/literal}` で CSS 本文を囲む。
 - 確認表示・詳細表示の値描画は `fields_view_direct` を優先し、手書き展開は必要最小限にする。
+- 手書きの文字・改行・Markdown表示は [Smartyでのテキスト表示](../smarty-text-display.md) に従う。`escape|nl2br nofilter` は使わず、文字を保持した改行表示には `escape:"force"|nl2br nofilter` を使う。
 - DBに登録された file/image を `<img>` で直接表示する場合、テンプレートから保存パスを直参照せず、表示元クラスに `view_image(Controller $ctl)` などの画像表示関数を必ず実装してそこを通す。
 - 上記の画像表示関数では、対象レコードの公開状態またはログイン・閲覧権限を確認してから保存名を解決し、`is_saved_file()` 確認後に `res_saved_image()` を返す。非公開画像は第2引数を `false` にして公開キャッシュを無効にする。ダウンロード用は別に `download_file()` を用意して同じ権限確認後に `res_saved_file()` を返す。
 - 公開/認証付き配信の選択、ログイン・本人権限の確認、取得経路の検証は [fbp-media](../fbp-media/SKILL.md) に従う。
