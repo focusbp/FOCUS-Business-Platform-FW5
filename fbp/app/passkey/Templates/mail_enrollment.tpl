@@ -29,9 +29,7 @@ body.passkey-mail-page{min-width:0}
 <p class="name" id="mail-registration-label"></p>
 <button type="button" class="primary" id="mail-register-button">パスキーを登録する</button>
 </section>
-<section id="mail-registered" hidden><h2>パスキーの登録が完了しました</h2>
-<p>パスキーでログインしてください。不要な鍵はログイン後の「登録済みパスキーを管理」から削除できます。</p></section>
-<p><a class="text-link" href="{$mail_enrollment.request|escape}">登録URLを再発行する</a></p>
+<section id="mail-registered" hidden><h2>パスキーの登録が完了しました</h2></section>
 {/if}
 <p><a class="text-link" href="{$mail_enrollment.login|escape}">ログイン画面へ戻る</a></p>
 <noscript><p>JavaScriptを有効にしてください。</p></noscript>
