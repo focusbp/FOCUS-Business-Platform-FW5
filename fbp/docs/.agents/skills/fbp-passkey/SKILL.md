@@ -180,8 +180,10 @@ FFMは複数DBの一括ロールバックを提供しない。失効を先に行
 
 - 共通コードc4ed9d6を通常配布先3台へ、FOCUS2 r1165を共有17環境、Waa r147を1環境へ本番反映。全release成功・正常終了、配布元4,248通常ファイル一致、全18環境と独自ドメインの公開画面・登録API、代表4入口のリンク操作を確認。実利用者へのメール送信・鍵の変更は未実施。
 
-### 同じ保存先への再登録（2026-12-03、テスト検証済み）
+### 同じ保存先への再登録（2026-12-03、本番反映済み）
 
 - PasskeyEnrollmentはexcludeCredentialsを空にし、同じ保存先への再登録も許可する。サーバーの表示名は重複可能。新しいcredential IDは別レコードとして追加し、既存の有効キー・epoch・user_handle・セッションは保持する。同一RP/credential IDの重複は拒否し、別の公開鍵への上書きを許可しない。10件上限と本人確認・一回券は維持する。
 - [WebAuthnのuser handle仕様](https://www.w3.org/TR/webauthn-3/#user-handle)では、同じRP/user_handleに対するdiscoverable credentialは保存先側で置き換わる場合がある。サーバーの旧レコード保持と端末側の旧秘密鍵保持を混同しない。表示名やuser_handleの変更で既存キーを一括失効させない。
 - mail-enrollment-browser.cjsで3対象の同一仮想認証器による2回登録・同名の別ID2件・旧サーバーキー有効保持を確認。mail-enrollment.phpでは有効な別attestationを使った同一credential ID登録も拒否し、旧キーが変更されないことを確認する。
+
+- 共通framework f67e703を通常配布先3台へ本番反映済み。3配布元の通常ファイル4,248件一致と全18アプリ環境・独自ドメインの公開画面/登録APIを確認。既存の共通traitを参照するためFOCUS2・Waaの追加アプリ配布は不要。
