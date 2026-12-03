@@ -1,5 +1,8 @@
 <?php
+require_once __DIR__.'/PasskeyMailEnrollmentRepository.php';
 final class PasskeyRepository {
+    use PasskeyMailEnrollmentRepository;
+    public $mailEnrollments;
     public $users;
     public $identities;
     public $keys;
@@ -8,6 +11,8 @@ final class PasskeyRepository {
     public function __construct(Controller $ctl) {
         // Open all participants before reading: ordered FFM reopen may release locks.
         $this->users = $ctl->db('user', 'user');
+        $this->mailEnrollments = $ctl->db('mail_enrollment', 'passkey');
+        $this->mailEnrollments->set_strict_field_length(true);
         // login::__construct also opens setting: pre-open it before signature verification
         // so the authentication-to-session transition never releases the key locks.
         $ctl->db('setting', 'setting');

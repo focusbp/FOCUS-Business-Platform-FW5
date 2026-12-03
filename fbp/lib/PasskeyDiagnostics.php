@@ -1,7 +1,7 @@
 <?php
 /** Bounded diagnostic metadata only. Client reports are not authentication evidence. */
 final class PasskeyDiagnostics {
-    private const ACTIONS = ['login_start','login_options','login_verify','register_options','register_verify','recovery_register_options','recovery_register_verify','transfer_register_options','transfer_register_verify','confirm_options','confirm_verify'];
+    private const ACTIONS = ['login_start','login_options','login_verify','register_options','register_verify','recovery_register_options','recovery_register_verify','transfer_register_options','transfer_register_verify','mail_register_options','mail_register_verify','confirm_options','confirm_verify'];
     public static function id($value): ?string {
         return is_string($value) && preg_match('/\A[a-f0-9]{24}\z/D', $value) ? $value : null;
     }

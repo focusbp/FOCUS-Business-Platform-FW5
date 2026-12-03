@@ -122,8 +122,8 @@ final class PasskeyService {
         return $u;
     }
     public function recoveryExpires(): int {$this->recoveryUser();return (int)$this->ctl->get_session('passkey_recovery')['expires'];}
-    public function registerOptions(bool $transfer=false,bool $recovery=false): object {
-        $u=$recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser()); $i=$this->repo->identity((int)$u['id']);
+    public function registerOptions(bool $transfer=false,bool $recovery=false,bool $mail=false): object {
+        $u=$mail?$this->mailEnrollmentUser():($recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser())); $i=$this->repo->identity((int)$u['id']);
         $keys=$this->repo->active((int)$u['id'],$this->config['rp_id']);
         if(!$recovery&&count($keys)>=10) throw new RuntimeException('このサイトには10件まで登録できます。');
         $w=$this->webauthn();
@@ -132,11 +132,11 @@ final class PasskeyService {
         $handle=$recovery?$this->ctl->get_session('passkey_recovery')['new_handle']:$i['user_handle'];
         $a=$w->getCreateArgs(self::decode($handle,32),$label,$label,120,true,true,null,$exclude);
         $a->publicKey->pubKeyCredParams=[(object)['type'=>'public-key','alg'=>-7]];
-        $this->pending($recovery?'recovery-register':($transfer?'transfer-register':'register'),$w->getChallenge()->getBinaryString(),$u);
+        $this->pending($mail?'mail-register':($recovery?'recovery-register':($transfer?'transfer-register':'register')),$w->getChallenge()->getBinaryString(),$u);
         return $a->publicKey;
     }
-    public function register($credential,bool $transfer=false,bool $recovery=false): array {
-        $p=$this->consume($recovery?'recovery-register':($transfer?'transfer-register':'register')); $u=$recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser()); $i=$this->repo->identity((int)$u['id']);
+    public function register($credential,bool $transfer=false,bool $recovery=false,bool $mail=false): array {
+        $p=$this->consume($mail?'mail-register':($recovery?'recovery-register':($transfer?'transfer-register':'register'))); $u=$mail?$this->mailEnrollmentUser():($recovery?$this->recoveryUser():($transfer?$this->transferUser():$this->registrationUser())); $i=$this->repo->identity((int)$u['id']);
         if ($p['user_id']!==(int)$u['id'] || !hash_equals($i['user_handle'],$p['handle']) || !hash_equals($i['epoch'],$p['epoch'])) throw new RuntimeException('認証を確認できませんでした。');
         [$raw,$r,$client]=$this->response($credential,'webauthn.create');
         $w=$this->webauthn();
@@ -163,9 +163,10 @@ final class PasskeyService {
             $identity=$this->repo->identity((int)$u['id']);$identity['user_handle']=$grant['new_handle'];$this->repo->identities->update($identity);
             $row['user_handle']=$grant['new_handle'];
         }
+        if ($mail) $this->consumeMailEnrollment();
         $this->repo->keys->insert($row);
         $this->ctl->set_session('passkey_registration',null);
-        if ((int)($u['flg_password_change_required']??0)===1) {
+        if (!$mail && (int)($u['flg_password_change_required']??0)===1) {
             $this->repo->users->update(['id'=>$u['id'],'flg_password_change_required'=>0]);
             if (!$transfer) $this->ctl->set_session('flg_password_change_required',0);
         }
@@ -238,7 +239,7 @@ final class PasskeyService {
         $appcode=$ctl->get_session('appcode');
         foreach ($_SESSION as $window=>$state) {
             if (is_array($state) && (($state['appcode']??null)===$appcode || $window===$ctl->get_windowcode())) {
-                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
+                foreach (['login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_mail_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
             }
         }
         foreach (['login_id','password','remember_me','login_status'] as $name) self::cookie($name,'',time()-3600);

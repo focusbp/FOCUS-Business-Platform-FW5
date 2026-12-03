@@ -1,9 +1,11 @@
 <?php
+require_once __DIR__.'/PasskeyMailEnrollmentPage.php';
 require_once __DIR__.'/PasskeyPage.php';
 require_once __DIR__.'/PasskeyApi.php';
 require_once __DIR__.'/PasskeyService.php';
 require_once __DIR__.'/../../lib/ManagementCsrf.php';
 class passkey {
+    use PasskeyMailEnrollmentPage;
     use PasskeyApi, PasskeyPage;
     function __construct(Controller $ctl) {
         $ctl->set_check_login(false);

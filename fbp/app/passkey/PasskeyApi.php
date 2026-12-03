@@ -13,6 +13,18 @@ trait PasskeyApi {
             if (in_array($action,['recovery_register_options','recovery_register_verify','login_start','login_options','login_verify','register_options','register_verify','confirm_options','confirm_verify','transfer_claim','transfer_register_options','transfer_register_verify'],true)) $s->throttle($action);
             if (!$this->passkeyRecoverySupported() && str_starts_with($action,'recovery_')) throw new RuntimeException('操作を確認してください。');
             switch ($action) {
+                case 'mail_request':
+                    $s->requestMailEnrollment((string)$ctl->POST('email'));$result=[];break;
+                case 'mail_status':
+                    $result=$s->mailEnrollmentStatus();break;
+                case 'mail_claim':
+                    $s->throttle('mail_claim');$result=$s->claimMailEnrollment((string)$ctl->POST('token'));break;
+                case 'mail_register_options':
+                    $s->throttle('mail_register');$result=['options'=>$s->registerOptions(false,false,true)];break;
+                case 'mail_register_verify':
+                    $s->throttle('mail_register');
+                    $registration=$s->register(json_decode((string)$ctl->POST('credential'),true,32,JSON_THROW_ON_ERROR),false,false,true);
+                    $result=['registered'=>true,'notification'=>$this->notifyRegistration($ctl,$registration)];break;
                 case 'diagnostic':
                     $s->throttle('diagnostic');PasskeyDiagnostics::client($ctl->POST('diagnostic'));$result=[];break;
                 case 'transfer_issue':
@@ -72,7 +84,7 @@ trait PasskeyApi {
         } catch(Throwable $e) {
             PasskeyDiagnostics::server($ctl,$action,$started,$checked,$e);
             // Do not log credentials, clientData, signatures or raw POST bodies.
-            error_log('passkey: operation_failed action='.(in_array($action,['recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_start','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
+            error_log('passkey: operation_failed action='.(in_array($action,['mail_request','mail_claim','mail_status','mail_register_options','mail_register_verify','recovery_register_options','recovery_register_verify','confirm','register_options','register_verify','login_start','login_options','login_verify','confirm_options','confirm_verify','password_login_choice','rename','revoke','registration_restart','logout'],true)?$action:'unknown'));
             $message=($e instanceof RuntimeException && !($e instanceof \lbuchs\WebAuthn\WebAuthnException))?$e->getMessage():'認証を確認できませんでした。もう一度お試しください。';
             $restart=false;
             if($this->passkeyRecoverySupported() && in_array($action,['register_options','register_verify','registration_restart'],true) && isset($s)) {

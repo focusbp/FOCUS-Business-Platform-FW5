@@ -1,0 +1,10 @@
+id,24,N
+user_id,24,N
+token_hash,64,T
+epoch,43,T
+user_handle,43,T
+rp_id,253,T
+origin,300,T
+email_hash,64,T
+expires,24,N
+status,1,N

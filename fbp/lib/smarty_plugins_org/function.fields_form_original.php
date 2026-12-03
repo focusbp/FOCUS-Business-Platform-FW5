@@ -52,6 +52,8 @@ function smarty_function_fields_form_original(array $params, Smarty_Internal_Tem
 	$field = [
 	    'parameter_name' => $name,
 	    'parameter_title' => (string) ($params['title'] ?? ''),
+	    'parameter_description' => '',
+	    'validation' => 0,
 	    'type' => $type,
 	    'option_name' => is_string($optionName) ? $optionName : '',
 	    'options' => is_array($optionsArr) ? $optionsArr : [], // select/checkbox/radio 用

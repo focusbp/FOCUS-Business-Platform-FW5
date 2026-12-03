@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__ . "/PasskeyMailEnrollment.php";
 /** Shared protocol operations; identity, authorization and persistence stay with each service. */
 trait PasskeyServiceOperations {
+    use PasskeyMailEnrollment;
     public static function encode(string $bytes): string { return rtrim(strtr(base64_encode($bytes),'+/','-_'),'='); }
     public static function decode($s, int $max=16384): string {
         if (!is_string($s) || $s==='' || strlen($s)>ceil($max*4/3) || !preg_match('/^[A-Za-z0-9_-]+$/D',$s)) throw new RuntimeException('認証を確認できませんでした。');

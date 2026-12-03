@@ -19,6 +19,7 @@ class login {
         $ctl->assign('passkey_start_csrf', ManagementCsrf::token($ctl->dirs->datadir));
         $available=PasskeyConfig::available($ctl);
         $ctl->assign('passkey_url',$available?$ctl->get_APP_URL('login','page'):'');
+        $ctl->assign('passkey_mail_url',$available?preg_replace('/^http:/','https:',$ctl->get_APP_URL('passkey','mail_request')):'');
         if ($available) {
             $service=new PasskeyService($ctl);
             $ctl->assign('passkey_login',[

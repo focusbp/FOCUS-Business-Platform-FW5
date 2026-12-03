@@ -79,7 +79,7 @@ final class DspRuntime {
         // App-owned passkey classes retain their existing app-owned DSP implementation.
         $appRoot = substr($path, 0, $pos);
         if (trim(substr($path, $pos + strlen($marker)), '/') === 'passkey'
-            && in_array($table, ['identity', 'user_passkey', 'rate', 'device_transfer'], true)
+            && in_array($table, ['identity', 'user_passkey', 'rate', 'device_transfer', 'mail_enrollment'], true)
             && !is_file($appRoot . '/classes/app/passkey/passkey.php')) {
             if ($ctl === null) throw new DspException('context', 'controller_required');
             require_once __DIR__ . '/../app/passkey/FrameworkPasskeyPolicy.php';
