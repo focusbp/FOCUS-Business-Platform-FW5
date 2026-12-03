@@ -3,7 +3,11 @@
 <title>パスキー登録URL再発行</title>
 {include file="$base_template_dir/publicsite_header.tpl"}
 {include file="$base_template_dir/../app/passkey/Templates/style.tpl"}
-</head><body>
+<style>{literal}
+body.passkey-mail-page{min-width:0}
+#mail-enrollment>section{width:100%;max-width:100%;margin:0}
+{/literal}</style>
+</head><body class="passkey-mail-page">
 <main id="mail-enrollment" data-endpoint="{$mail_enrollment.endpoint|escape}" data-csrf="{$mail_enrollment.csrf|escape}" data-window="{$mail_enrollment.window|escape}" data-cookie-path="{$mail_enrollment.cookie_path|escape}" data-registration="{if $mail_enrollment.registration}1{else}0{/if}">
 <h1>{if $mail_enrollment.registration}パスキーを登録する{else}パスキー登録URL再発行{/if}</h1>
 <p id="mail-error" class="error" role="alert" hidden></p>
