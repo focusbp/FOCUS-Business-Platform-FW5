@@ -231,15 +231,7 @@ class user {
             $url = PasskeyAccess::run(function () use ($ctl) {
                 // Open all authentication DBs before checking the latest user state.
                 $service = new PasskeyService($ctl);
-                $id = (int) $ctl->POST('id');
-                $data = $service->repo->user($id);
-                // This URL replaces passkeys without re-enabling password login.
-                $token = bin2hex(random_bytes(24));
-                $data['password_reset_token_hash'] = hash('sha256', $token);
-                $data['password_reset_token_expires_at'] = time() + $this->password_reset_token_ttl;
-                $data['password_reset_token_sent_at'] = time();
-                $service->repo->users->update($data);
-                return $ctl->get_APP_URL('password_reset', 'passkey_token_page', ['token' => $token]);
+                return $service->issueAdminEnrollment((int)$ctl->POST('id'));
             });
             $ctl->assign('share_url', $url);
             $ctl->assign('share_url_help', $ctl->t('user.passkey_reset.help'));

@@ -40,21 +40,16 @@ class PasskeyRecoveryMail {
         if (!static::recoverable($user)) {$row['state']='manual';$receipt->insert($row);return ['state'=>'manual'];}
         // Password-login opt-out does not disable enrollment through the registered mailbox.
         $service->repo->rate('recovery-mail:'.hash('sha256',strtolower($user['email'])),3,3600);
-        $token=static::issueToken($service,$user);
+        $url=$service->issueEnrollment($user,0,$siteHost);
         $row['state']='sending';$receipt->insert($row);
-        $url=preg_replace('/^http:/','https:',$ctl->get_APP_URL('password_reset','passkey_token_page',['token'=>$token]));
-        if($siteHost!=='') {
-            $parts=parse_url($url);
-            $url='https://'.$siteHost.($parts['path']??'/').(isset($parts['query'])?'?'.$parts['query']:'');
-        }
-        $mail=PasskeyMail::render($ctl,'recovery',$url,$siteHost);
+        $mail=PasskeyMail::render($ctl,'enrollment',$url,$siteHost);
         // Persist the sending marker before SMTP. An uncertain send is never repeated automatically.
         $ctl->close_all_db();
         $state='sent';
         try {
             PasskeyMail::deliver($ctl,$user['email'],$mail);
         } catch(Throwable $e) {$state='uncertain';}
-        unset($url,$token,$mail);
+        unset($url,$mail);
         $receipt=$ctl->db('receipt','passkey_recovery_api');
         $row['state']=$state;$receipt->update($row);
         return ['state'=>$state];
@@ -62,12 +57,4 @@ class PasskeyRecoveryMail {
     protected static function service(Controller $ctl): object {require_once __DIR__.'/PasskeyService.php';return new PasskeyService($ctl);}
     protected static function accountTypes(): array {return [0,1];}
     protected static function recoverable(array $user): bool {return true;}
-    protected static function issueToken(object $service,array $user): string {
-        $token=bin2hex(random_bytes(24));
-        $user['password_reset_token_hash']=hash('sha256',$token);
-        $user['password_reset_token_expires_at']=time()+259200;
-        $user['password_reset_token_sent_at']=time();
-        $service->repo->users->update($user);
-        return $token;
-    }
 }

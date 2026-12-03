@@ -8,3 +8,4 @@ origin,300,T
 email_hash,64,T
 expires,24,N
 status,1,N
+issued_by,24,N

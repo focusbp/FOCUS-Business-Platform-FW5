@@ -442,7 +442,7 @@
   "user.email.account_recovery_expires": "此链接将在 {datetime} 失效。",
   "user.email.account_recovery_ignore": "如果这不是您预期收到的邮件，请忽略。",
   "user.email.account_recovery_regards": "此致",
-  "user.passkey_reset.help": "請將此URL分享給使用者本人。有效期限為3天。重新產生後，舊URL將失效。完成註冊後，現有通行金鑰與登入狀態將失效。",
+  "user.passkey_reset.help": "請將此URL分享給使用者本人。有效期限為3天。重新產生後，舊URL將失效。註冊將新增通行金鑰，並保留現有通行金鑰與登入狀態。",
   "user.passkey_reset.open": "開啟通行金鑰重設頁面",
   "user.passkey_reset.disabled": "已停用密碼登入的使用者無法透過URL重設，請使用專用CLI復原。"
 }

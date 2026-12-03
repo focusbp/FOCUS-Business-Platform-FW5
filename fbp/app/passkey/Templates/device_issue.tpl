@@ -1,5 +1,6 @@
 <div id="device-issue" data-endpoint="{$device_endpoint|escape}" data-csrf="{$device_csrf|escape}" data-window="{$device_window|escape}">
 <p>発行したURLを<strong style="color:#d32f2f">新しい端末</strong>で開き、登録メールアドレスに届く4桁の確認コードを入力してください。確認コードは画面には表示されません。URLや確認コードは他の人に渡さないでください。</p>
+<p>登録済みパスキーとログイン状態を保持して、他の端末にパスキーを追加します。</p>
 <p>有効期限は24時間です。再発行すると前のURLは無効になります。</p>
 <p id="device-issue-error" role="status"></p>
 <div id="device-issued" hidden><p>登録用URL</p>{include file="share_url.tpl"}</div>

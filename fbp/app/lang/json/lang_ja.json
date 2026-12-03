@@ -906,7 +906,7 @@
   "public_pages_registry.link_parameters": "個別パラメータが必要",
   "public_pages_registry.validation.admin_link_role": "設定なし、admin、userから選択してください。",
   "public_pages_registry.validation.link_setting": "表示された選択肢から選択してください。",
-  "user.passkey_reset.help": "このURLを本人に共有してください。有効期限は3日間です。再発行すると以前のURLは無効になります。パスキー登録が完了すると、既存のパスキーとログイン状態が無効になります。",
+  "user.passkey_reset.help": "このURLを本人に共有してください。有効期限は3日間です。再発行すると以前のURLは無効になります。登録済みパスキーとログイン状態を保持して、新しいパスキーを追加します。",
   "user.passkey_reset.open": "パスキー再設定画面を開く",
   "user.passkey_reset.disabled": "パスワード認証を停止しているユーザーはURLで再設定できません。専用CLIによる復旧が必要です。"
 }

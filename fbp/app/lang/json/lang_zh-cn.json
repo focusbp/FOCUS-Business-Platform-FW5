@@ -679,7 +679,7 @@
   "user.email.account_recovery_expires": "此链接将在 {datetime} 失效。",
   "user.email.account_recovery_ignore": "如果这不是您预期收到的邮件，请忽略。",
   "user.email.account_recovery_regards": "此致",
-  "user.passkey_reset.help": "请将此URL分享给用户本人。有效期为3天。重新生成后，旧URL将失效。完成注册后，现有通行密钥及登录会话将失效。",
+  "user.passkey_reset.help": "请将此URL分享给用户本人。有效期为3天。重新生成后，旧URL将失效。注册将添加通行密钥，并保留现有通行密钥及登录状态。",
   "user.passkey_reset.open": "打开通行密钥重置页面",
   "user.passkey_reset.disabled": "已停用密码登录的用户无法通过URL重置，请使用专用CLI恢复。"
 }

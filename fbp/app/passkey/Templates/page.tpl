@@ -16,7 +16,7 @@
 {if $passkey_transfer}<h2 tabindex="-1">メール確認コードで本人確認</h2><p>登録メールアドレスに届いた4桁の確認コードを入力して、次へ進んでください。</p><form id="device-code-form"><label for="device-code">確認コード</label><input id="device-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{ldelim}4{rdelim}" maxlength="4" required><button class="primary" type="submit">本人確認して次へ</button></form>{elseif $pk.registered}<h2 tabindex="-1">パスキーで本人確認</h2><p>登録済みのパスキーで本人確認して、次へ進んでください。</p><button class="primary" type="button" id="confirm-passkey">パスキーで本人確認して次へ</button>
 {elseif $pk.recovery|default:false}<h2 tabindex="-1">登録用URLを開き直してください</h2><p>登録確認の有効期限が切れました。受け取ったメールなどの登録用URLを開き直してください。</p>{else}<h2 tabindex="-1">ログインし直してください</h2><p>本人確認の有効期限が切れました。ログイン後、パスキーを登録してください。</p><button class="primary" type="submit" form="passkey-reauth-form" id="registration-restart">ログインし直す</button>{/if}</section>
 <section id="step-2" data-step="2"{if !$pk.session_registration_allowed} hidden{/if}><p class="name">登録する名前<br><strong id="registration-label">{$passkey_registration_label|escape}</strong></p><button class="primary" type="button" id="register">パスキーを登録する</button>{include file="$base_template_dir/_passkey_consultation.tpl"}{if !$passkey_transfer && $pk.registered}<button class="back" type="button" id="back-confirm">本人確認に戻る</button>{/if}</section>
-<section id="step-3" data-step="3" hidden><h2 tabindex="-1">パスキーの登録が完了しました</h2><button class="primary" id="logout" type="button">ログイン画面へ移動する</button></section>
+<section id="step-3" data-step="3" hidden><h2 tabindex="-1">パスキーの登録が完了しました</h2><a class="link primary" id="registration-login" href="{$passkey_login_url|escape}">ログイン画面へ移動する</a></section>
 </div>
 
 {elseif $pk.logged}
@@ -65,7 +65,6 @@ document.querySelector('#login')?.addEventListener('click',()=>run(async()=>{con
 root.querySelectorAll('[data-action=revoke]').forEach(b=>b.addEventListener('click',()=>{pendingKey=b.closest('[data-key-id]').dataset.keyId;document.querySelector('#key-list').hidden=true;document.querySelector('#manage-confirm').hidden=false;report('');(document.querySelector('#manage-confirm-remove')||document.querySelector('#manage-confirm-passkey'))?.focus();}));
 document.querySelector('#cancel-manage')?.addEventListener('click',()=>{pendingKey=null;document.querySelector('#manage-confirm').hidden=true;document.querySelector('#key-list').hidden=false;report('');});
 
-document.querySelector('#logout')?.addEventListener('click',()=>run(async()=>{const r=await api('logout');location.assign(r.redirect);}));
 if(!supported){report('このブラウザーではパスキーを利用できません。パスキーに対応したブラウザー・端末で開き直してください。',true);for(const id of ['register','login','confirm-passkey','manage-confirm-passkey']){const b=document.getElementById(id);if(b)b.disabled=true;}}
 })();
 {/literal}</script></body></html>

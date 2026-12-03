@@ -905,7 +905,7 @@
   "public_pages_registry.link_parameters": "Individual parameters required",
   "public_pages_registry.validation.admin_link_role": "Select not set, admin, or user.",
   "public_pages_registry.validation.link_setting": "Select one of the available options.",
-  "user.passkey_reset.help": "Share this URL with the user. It expires in 3 days. Issuing another URL invalidates the previous one. Completing registration revokes existing passkeys and login sessions.",
+  "user.passkey_reset.help": "Share this URL with the user. It expires in 3 days. Issuing another URL invalidates the previous one. Registration adds a passkey and preserves existing passkeys and login sessions.",
   "user.passkey_reset.open": "Open passkey reset",
   "user.passkey_reset.disabled": "Users with password login disabled cannot reset via URL. Dedicated CLI recovery is required."
 }
