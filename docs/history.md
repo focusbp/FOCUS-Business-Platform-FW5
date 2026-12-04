@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 2026-12-05 ログイン処理のプラグイン化
+
+- LoginProcessInterfaceと共通LoginControllerを追加し、フォーム認証、ログイン完了、Cookie、管理委譲の受信等を集約。FOCUS2/Waaは薄いlogin入口と専用プラグインで接続し、独自user/fmt・パスキー・DSP・セッションガードを維持する。仕様は `fbp/docs/login-plugin.md`。
+- 3種類の隔離フォーム・認証・管理委譲とブラウザーパスキーログインを確認。開発環境へ反映済み、本番未反映。
+
 ## 2026-12-02 パスキー認証の共通化と失敗診断
 
 - 共通APIの処理をPasskeyApi、CSRF・Origin確認、チャレンジ消費、署名検証、本人確認等をPasskeyServiceOperationsへ集約。共通版とFOCUS2は登録画面の組立てもPasskeyPageを使用。アプリ固有のユーザー・権限・セッション判定、復旧対応、通知方式は維持する。

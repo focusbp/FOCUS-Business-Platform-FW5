@@ -16,6 +16,8 @@ FBP管理ユーザーのパスキー認証・パスワード認証停止・全�
 
 ## 実装の位置とデータ
 
+- フォームログインの共通化には `LoginProcessInterface` と `LoginController` を利用する。アプリ固有の認証は `_login_plugin/LoginProcess.php`、既存パスキーservice/repositoryとの接続は `LoginBackend` の派生クラスへ置く。独自user/fmt・パスキー・DSP・セッションガードを保持し、専用login.phpは薄い継承入口として残す。プラグイン化だけで独自認証を標準ワンタイムコード対応へ変更しない。契約と検証状況は [ログインプラグイン](../../../login-plugin.md) を参照。2026-12-05に標準版・FOCUS2・Waaの開発環境で検証、本番未反映。
+
 - 共通実装はframeworkの `app/passkey`、`app/login`、`app/password_reset`。対象のクラス優先解決・配置・配布状況を確認し、他環境での検証履歴だけで対象環境への配置済みとは扱わない。
 - 共通認証のパスキーは常時有効で、有効／無効フラグを持たない。旧設定のenabledも利用可否には使わない。RP設定はアプリの `classes/app/passkey/config.php`。環境の登録済みドメインから新規作成・ドメイン追加の工程で自動生成する。共通配置の `config.example.php` を参考にし、共通版利用時はアプリ側に `passkey.php` を置かない。認証付き `release_api::passkey_config` で設定だけを保存・GET読戻しできる。独自login/passkeyのアプリでは保存を拒否する。環境側の配布元にも設定を保持し、次回app配布で消えないようにする。更新時は既存RPホスト・信頼TLS peerを保持し、任意のHost／転送ヘッダーを設定元にしない。設定が未作成なら許可ドメインの自動配置を修復し、リクエストから許可を推測しない。
 - 管理セッションのepoch照合は標準loginが選ばれるアプリにだけ適用する。独自login/user/password_resetを持つアプリの認証条件を共通版へ置換しない。
