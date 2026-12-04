@@ -3,7 +3,10 @@
 require_once __DIR__."/../passkey/PasskeyService.php";
 require_once __DIR__.'/../../lib/ManagementCsrf.php';
 
+require_once __DIR__.'/PasswordLoginPage.php';
+
 class login {
+    use PasswordLoginPage;
 
 	private $ffm_user;
     private $passkey_repository;
@@ -16,6 +19,7 @@ class login {
 
 	function __construct(Controller $ctl) {
 		$ctl->set_check_login(false);
+        $ctl->assign('password_login_url',$ctl->get_APP_URL('login','password_page'));
         $ctl->assign('passkey_start_csrf', ManagementCsrf::token($ctl->dirs->datadir));
         $available=PasskeyConfig::available($ctl);
         $ctl->assign('passkey_url',$available?$ctl->get_APP_URL('login','page'):'');
@@ -569,7 +573,7 @@ class login {
 			if($ctl->POST("_call_from") == "appcon"){
 				$ctl->reload_area("#form", $ctl->fetch("form.tpl"));
 			}else{
-				$ctl->display("login.tpl");
+				$this->password_page($ctl);
 			}
 		}
 	}
@@ -591,7 +595,7 @@ class login {
                 if ($ctl->POST('_call_from') === 'appcon') {
                     $ctl->reload_area('#form', $ctl->fetch('form.tpl'));
                 } else {
-                    $ctl->display('login.tpl');
+                    $this->password_page($ctl);
                 }
                 return;
             }
