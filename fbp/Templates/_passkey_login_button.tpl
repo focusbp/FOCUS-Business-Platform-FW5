@@ -2,7 +2,7 @@
 {* All authentication requests go to the application's own passkey implementation. *}
 <form id="passkey_login_form" data-endpoint="{$passkey_login.endpoint|escape}" data-csrf="{$passkey_login.csrf|escape}" data-window="{$passkey_login.window|escape}" data-cookie-path="{$passkey_login.cookie_path|escape}" style="text-align:center;">
 <button type="button" id="passkey-login" style="float:none;display:block;margin:10px auto 0;">パスキーでログインする</button>
-<p class="error" role="status" aria-live="polite" hidden></p>
+<p class="error" role="status" aria-live="polite" style="white-space:pre-line;text-align:left;overflow-wrap:anywhere;line-height:1.7;" hidden></p>
 </form>
 <script>{literal}
 (()=>{'use strict';

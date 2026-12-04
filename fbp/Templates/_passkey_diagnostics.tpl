@@ -52,6 +52,7 @@ function create(root,operation){
   else if(name==='ServerError'&&e.message)message=e.message;
   else if(['NetworkTimeout','NetworkError','ResponseError'].includes(name))message=stage==='verify'?'認証結果をサーバーに確認できませんでした。処理が完了したか不明です。登録の場合は登録状況を確認してから操作してください。':'ログイン・登録の準備に必要な通信を完了できませんでした。接続状態を確認してから、もう一度操作してください。';
   else if(name==='InvalidStateError'&&operation==='register')message='このパスキーは登録済みです。';
+  else if(stage==='browser'&&operation==='login')message="パスキーでのログインを完了できませんでした。\n\nパスキーを利用するには、先にこのサイトでの登録が必要です。まだ登録していない場合は、次のいずれかの方法で登録してください。\n\n1. 「IDとパスワードでログイン」からログインし、パスキーを登録する。\n2. 管理者にパスキー登録URLを発行してもらい、そのURLから登録する。\n\n登録済みの場合は、登録に使った端末・ブラウザーで再度お試しください。";
   else if(stage==='browser')message='パスキーによる'+label+'を完了できませんでした。ブラウザーの拒否・操作の中断・時間切れなどが考えられます。認証画面が表示されなかった場合は、その旨を設定相談でお知らせください。';
   else message='パスキーの'+label+'を開始できませんでした。画面を開き直しても続く場合は、設定相談でお知らせください。';
   return message+'\n確認番号：'+id;
