@@ -95,6 +95,10 @@ final class IntegrationSettings {
             // system settings, which the fixed integration DSP correctly rejects.
             $update=['id'=>$row['id']];
             foreach($changes as $key=>$op){$v=$op['value']??'';if($op['op']==='set'&&$fields[$key][1]&&$v==='')continue;$update[$key]=$op['op']==='delete'?'':$v;}
+            if($service==='gmo_aozora'){
+                require_once __DIR__.'/gmo_aozora/SecretStorage.php';
+                $update=\gmo_aozora\SecretStorage::protectSettings($ctl,$update);
+            }
             if(count($update)>1)$setting->update($update);
         }
         $receipt=['request_id'=>$id,'payload_hash'=>$hash];$receipts->insert($receipt);

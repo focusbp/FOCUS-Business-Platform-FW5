@@ -2,6 +2,7 @@
 namespace gmo_aozora;
 require_once __DIR__.'/Http.php';
 require_once __DIR__.'/Configuration.php';
+require_once __DIR__.'/SecretStorage.php';
 
 /** One corporate bank connection per application. No MCP or automatic POST retries. */
 final class Client {
@@ -24,7 +25,7 @@ final class Client {
     public function get_redirect_uri(): string { return $this->ctl->get_APP_URL('gmo_aozora', 'callback'); }
     private function config(): array {
         if ($this->sandbox !== (bool)$this->ctl->testserver()) throw new ApiException('environment_changed');
-        $s = Configuration::validate($this->settings->get(1) ?: []);
+        $s = Configuration::validate(SecretStorage::readSettings($this->ctl, $this->settings->get(1) ?: []));
         return [
             'client_id' => $s['gmo_aozora_client_id'] ?? '',
             'client_secret' => $s['gmo_aozora_client_secret'] ?? '',
@@ -83,7 +84,8 @@ final class Client {
         if (($tokens['token_type'] ?? '') !== 'Bearer') throw new ApiException('invalid_token_type');
         $scope = Configuration::scope((string)($tokens['scope'] ?? ''));
         $old = $this->connection->get(1);
-        $row = ['config_hash' => $this->configuration_fingerprint(), 'access_token' => $tokens['access_token'], 'refresh_token' => $tokens['refresh_token'], 'expires_at' => time() + (int)$tokens['expires_in'], 'scope' => $scope];
+        $store = new SecretStorage($this->ctl);
+        $row = ['config_hash' => $this->configuration_fingerprint(), 'access_token' => $store->seal($tokens['access_token'],'connection:access_token'), 'refresh_token' => $store->seal($tokens['refresh_token'],'connection:refresh_token'), 'expires_at' => time() + (int)$tokens['expires_in'], 'scope' => $scope];
         if ($old) $this->connection->update(['id' => $old['id']] + $row);
         else $this->connection->insert($row);
         $this->connection->sync_writes();
@@ -98,13 +100,34 @@ final class Client {
         $row = $this->connection->get(1) ?: [];
         if (empty($row['refresh_token']) || !hash_equals($this->configuration_fingerprint(), (string)($row['config_hash'] ?? ''))) throw new ApiException('authorization_required');
         if ((int)($row['expires_at'] ?? 0) <= time() + 60) {
-            $tokens = $this->token_request(['grant_type' => 'refresh_token', 'refresh_token' => $row['refresh_token']]);
+            $store = new SecretStorage($this->ctl);
+            $tokens = $this->token_request(['grant_type' => 'refresh_token', 'refresh_token' => $store->open($row['refresh_token'],'connection:refresh_token')]);
             $this->save_tokens($tokens);
             $row = $this->connection->get(1);
         }
         $scopes = explode(' ', (string)$row['scope']);
         if (!in_array('private:'.$capability, $scopes, true) && !in_array('corp:'.$capability, $scopes, true)) throw new ApiException('scope_not_authorized');
-        return (string)$row['access_token'];
+        return (new SecretStorage($this->ctl))->open((string)$row['access_token'],'connection:access_token');
+    }
+    /** Explicit offline migration/rotation; never exposed as a Web operation. */
+    public function migrate_storage(): array {
+        if (PHP_SAPI !== 'cli') throw new ApiException('cli_required');
+        $store = new SecretStorage($this->ctl);
+        $settings = $this->settings->get(1) ?: [];$connection = $this->connection->get(1) ?: [];
+        $s = [];$c = [];
+        // Compute and authenticate everything before writing either record.
+        foreach (['gmo_aozora_client_secret','gmo_aozora_sunabar_access_token'] as $field) {
+            $v = (string)($settings[$field] ?? '');
+            if ($v !== '') $s[$field] = $store->seal(SecretStorage::encrypted($v) ? $store->open($v,'setting:'.$field) : $v,'setting:'.$field);
+        }
+        foreach (['access_token','refresh_token'] as $field) {
+            $v = (string)($connection[$field] ?? '');
+            if ($v !== '') $c[$field] = $store->seal(SecretStorage::encrypted($v) ? $store->open($v,'connection:'.$field) : $v,'connection:'.$field);
+        }
+        if ($s) $this->settings->update(['id'=>$settings['id']]+$s);
+        if ($c) $this->connection->update(['id'=>$connection['id']]+$c);
+        $this->settings->sync_writes();$this->connection->sync_writes();
+        return ['settings_fields'=>count($s),'connection_fields'=>count($c),'encrypted'=>true];
     }
     private function api(string $method, string $path, array $data, string $capability, ?string $key = null): array {
         $token = $this->access_token($capability);

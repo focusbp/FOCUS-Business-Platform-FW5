@@ -242,6 +242,8 @@ class setting {
                 }
             }
         }
+		require_once __DIR__.'/../../lib/gmo_aozora/SecretStorage.php';
+		$values = \gmo_aozora\SecretStorage::protectSettings($ctl, $values);
 		$known_fields = $filter_known_fields ? $this->get_setting_field_names() : null;
 		foreach ($values as $key => $val) {
 			$key = (string) $key;

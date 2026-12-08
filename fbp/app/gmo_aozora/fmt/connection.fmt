@@ -1,6 +1,6 @@
 id,24,N
 config_hash,64,T
-access_token,128,T
-refresh_token,128,T
+access_token,512,T
+refresh_token,512,T
 expires_at,24,N
 scope,256,T

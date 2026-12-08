@@ -11,6 +11,10 @@ class gmo_aozora {
             throw new DomainException('管理者としてログインしてください。');
         }
     }
+    public function migrate_storage(Controller $ctl): array {
+        if (PHP_SAPI !== 'cli') throw new DomainException('CLI only');
+        return $ctl->create_gmo_aozora()->migrate_storage();
+    }
     private function post(Controller $ctl): void {
         $this->admin($ctl);
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new DomainException('設定画面から操作してください。');
