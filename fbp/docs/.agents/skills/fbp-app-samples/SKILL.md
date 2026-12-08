@@ -16,6 +16,10 @@ When creating a new reusable sample from an existing app or feature, read `refer
 
 ## Samples
 
+- **公開ブログ（公開・管理・MCPセット）** (`public-blog`): 年月別の開閉アーカイブと全記事リンクの初期HTML、1記事表示、写真・本文、記事別canonical、Standard Screen管理、管理者MCP CRUD。H1下はPC56px／スマートフォン40px。[導入・検証](references/public-blog.md)、[DB・画面](references/public-blog-db.md)、`assets/public-blog/`、`scripts/install_public_blog.php`。会社固有レイアウト・自動取込・cron・実データを含めず、コード配置とテスト定義／MCP登録を分離する。
+
+- **公開ページのcanonical**: 検索対象の公開HTML用head断片。固定ページ・記事詳細のURL生成と既存タグの扱いは[実装例](../fbp-public-pages/references/canonical_sample.md)、コピー用テンプレートは `assets/public-page-head/canonical.tpl`。DB・installer不要。認証付きページへ一律適用しない。
+
 - **画像の赤字編集** (`image-annotation`): 任意のPNG/JPEG/WebPへ縦アイコンで矢印・赤枠・文字、直接文字編集、ドラッグ移動、選択削除・undo。アイコンSVGとCSS込みで再現し、元画像Blob・合成PNG Blob・注釈JSONをcallbackへ返す。保存・AI・業務処理は各アプリで接続。[接続・形式・検証](references/image-annotation.md)、`assets/image-annotation/`、`scripts/install_image_annotation.php`（既存クラスへ配置、DB不要）。
 
 - **公開メール確認・カード変更** (`email-card-self-service`): 管理URL→既存／初回メール確認→メール変更・Squareカード登録／差替え。重複送信はサーバーで既存コードを保持し、中央640pxの簡易UIを使う。初回満額決済は依頼時だけ既存課金へ接続。[流れ・認証・課金連携](references/email-card-self-service.md)、[DB・メール](references/email-card-self-service-db.md)、`assets/email-card-self-service/`、`scripts/install_email_card_self_service.php`。

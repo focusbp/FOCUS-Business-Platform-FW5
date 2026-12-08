@@ -2,6 +2,33 @@
 
 ## Make Samples
 
+### 公開ブログ（公開側・管理側・MCP）
+
+```text
+再利用可能な FBP Codex Booster Make Sample「public-blog」を作成・更新してください。
+参照: fbp-app-samples/references/public-blog.mdとassets/public-blog/を入口に、
+年月別アーカイブ＋記事詳細、Standard Screen管理、管理者MCP CRUDを一式で維持する。
+全年月・記事リンクの初期HTML、折りたたみ表示、写真1枚、プレーンテキスト本文、
+記事別canonical、下書き／未来記事と画像の非公開、PC56px／スマホ40pxのH1下余白を保持する。
+会社固有ヘッダー・外部連携・Facebook取込・cron・取込元項目・実投稿・認証情報を除く。
+assets、管理定義JSON、MCP登録JSON、フロー／DB references、上書きしないinstallerを揃え、
+Skill索引・対応範囲リスト・このMake Samplesを更新する。
+PHP lint、JSON解析、仮インストールと既存クラス保持／上書き拒否、隔離FFMテストで検証する。
+導入先テスト環境では標準画面設定、MCP登録とcall、公開HTML・写真の公開条件、canonical、PC／スマホ表示を確認する。
+```
+
+### 公開ページのcanonical
+
+```text
+公開ページ作成時はfbp-public-pagesのcanonical方針を適用してください。
+fbp/docs/.agents/skills/fbp-public-pages/references/canonical_sample.mdと
+fbp-app-samples/assets/public-page-head/canonical.tplを使い、検索対象のページのheadへ
+各ページの正規URLを1件出力する。get_APP_URLで記事識別用の引数・移行URL・custom形式を維持し、
+計測用引数を除外する。既存タグとの重複、別記事間のURL混同、二重エスケープを防ぐ。
+認証付きページへ一律適用せず、検索除外・公開条件を維持する。
+導入先で最終HTMLと正規URLの到達先を確認する。本番配布は自動で行わない。
+```
+
 ### 画像の赤字編集
 
 ```text

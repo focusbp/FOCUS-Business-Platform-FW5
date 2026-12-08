@@ -1,0 +1,54 @@
+{
+  "functions": [
+    {
+      "function_name": "blog_list",
+      "title": "ブログ検索・一覧",
+      "description": "管理者用ブログ検索・一覧。本文はプレーンテキスト。日時は日本時間。",
+      "required_scope": "mcp.read",
+      "enabled": true,
+      "read_only": true,
+      "destructive": false,
+      "requires_confirmation": false
+    },
+    {
+      "function_name": "blog_get",
+      "title": "ブログ個別取得",
+      "description": "管理者用ブログ個別取得。本文はプレーンテキスト。日時は日本時間。",
+      "required_scope": "mcp.read",
+      "enabled": true,
+      "read_only": true,
+      "destructive": false,
+      "requires_confirmation": false
+    },
+    {
+      "function_name": "blog_create",
+      "title": "ブログ追加",
+      "description": "管理者用ブログ追加。本文はプレーンテキスト。日時は日本時間。",
+      "required_scope": "mcp.write",
+      "enabled": true,
+      "read_only": false,
+      "destructive": false,
+      "requires_confirmation": true
+    },
+    {
+      "function_name": "blog_update",
+      "title": "ブログ編集",
+      "description": "管理者用ブログ編集。本文はプレーンテキスト。日時は日本時間。",
+      "required_scope": "mcp.write",
+      "enabled": true,
+      "read_only": false,
+      "destructive": false,
+      "requires_confirmation": true
+    },
+    {
+      "function_name": "blog_delete",
+      "title": "ブログ削除",
+      "description": "管理者用ブログ削除。本文はプレーンテキスト。日時は日本時間。",
+      "required_scope": "mcp.write",
+      "enabled": true,
+      "read_only": false,
+      "destructive": true,
+      "requires_confirmation": true
+    }
+  ]
+}

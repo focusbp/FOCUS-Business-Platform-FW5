@@ -1,0 +1,23 @@
+{
+  "name": "public-blog",
+  "files": {
+    "mcp_blog_list/mcp_blog_list.php": "classes/app/mcp_blog_list/mcp_blog_list.php",
+    "mcp_blog_get/mcp_blog_get.php": "classes/app/mcp_blog_get/mcp_blog_get.php",
+    "mcp_blog_create/mcp_blog_create.php": "classes/app/mcp_blog_create/mcp_blog_create.php",
+    "mcp_blog_update/mcp_blog_update.php": "classes/app/mcp_blog_update/mcp_blog_update.php",
+    "mcp_blog_delete/mcp_blog_delete.php": "classes/app/mcp_blog_delete/mcp_blog_delete.php",
+    "blog_mcp/blog_mcp.php": "classes/app/blog_mcp/blog_mcp.php",
+    "public_pages/blog_pages.php": "classes/app/public_pages/blog_pages.php",
+    "public_pages/public_pages.php": "classes/app/public_pages/public_pages.php",
+    "public_pages/Templates/blog.tpl": "classes/app/public_pages/Templates/blog.tpl",
+    "public_pages/Templates/_blog_head.tpl": "classes/app/public_pages/Templates/_blog_head.tpl",
+    "definitions/public-blog.json": "definitions/public-blog.json",
+    "config/blog-mcp.json": "config/blog-mcp.json"
+  },
+  "definition": "definitions/public-blog.json",
+  "mcp_registry": "config/blog-mcp.json",
+  "public_functions": [
+    "blog",
+    "blog_image"
+  ]
+}
