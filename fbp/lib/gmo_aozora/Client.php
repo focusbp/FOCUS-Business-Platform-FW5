@@ -129,6 +129,21 @@ final class Client {
         $this->settings->sync_writes();$this->connection->sync_writes();
         return ['settings_fields'=>count($s),'connection_fields'=>count($c),'encrypted'=>true];
     }
+    public function storage_status(): array {
+        if (PHP_SAPI !== 'cli') throw new ApiException('cli_required');
+        $store = new SecretStorage($this->ctl);
+        $settings = $this->settings->get(1) ?: [];$connection = $this->connection->get(1) ?: [];
+        $count = 0;
+        foreach (['gmo_aozora_client_secret','gmo_aozora_sunabar_access_token'] as $field) {
+            if ((string)($settings[$field] ?? '') !== '') {$store->open($settings[$field], 'setting:'.$field);$count++;}
+        }
+        foreach (['access_token','refresh_token'] as $field) {
+            if ((string)($connection[$field] ?? '') !== '') {$store->open($connection[$field], 'connection:'.$field);$count++;}
+        }
+        $probe = 'bank-storage-self-check';
+        if (!hash_equals($probe, $store->open($store->seal($probe,'self-check'),'self-check'))) throw new ApiException('bank_secret_storage_unavailable');
+        return ['key_available'=>true,'authenticated_fields'=>$count,'encrypted'=>true,'environment'=>$this->sandbox?'test':'production'];
+    }
     private function api(string $method, string $path, array $data, string $capability, ?string $key = null): array {
         $token = $this->access_token($capability);
         $url = ($this->sandbox ? 'https://api.sunabar.gmo-aozora.com/corporation/v1' : 'https://api.gmo-aozora.com/ganb/api/corporation/v1').$path;

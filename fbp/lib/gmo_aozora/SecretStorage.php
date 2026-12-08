@@ -72,9 +72,20 @@ final class SecretStorage {
     public static function readSettings(\Controller $ctl, array $values): array {
         $store = null;
         foreach (self::SETTING_FIELDS as $field) {
-            if (empty($values[$field])) continue;
+            if ((string)($values[$field] ?? '') === '') continue;
             $store ??= new self($ctl);
             $values[$field] = $store->open((string)$values[$field], 'setting:'.$field);
+        }
+        return $values;
+    }
+    /** Internal Controller read/modify/write, including sessions created before migration. */
+    public static function protectInternalSettings(\Controller $ctl, #[\SensitiveParameter] array $values): array {
+        $store = null;
+        foreach (self::SETTING_FIELDS as $field) {
+            if ((string)($values[$field] ?? '') === '') continue;
+            $store ??= new self($ctl);
+            if (self::encrypted($values[$field])) $store->open($values[$field], 'setting:'.$field);
+            else $values[$field] = $store->seal($values[$field], 'setting:'.$field);
         }
         return $values;
     }

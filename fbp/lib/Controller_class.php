@@ -2066,6 +2066,8 @@ class Controller_class implements Controller {
 		if (!is_array($setting)) {
 			$setting = [];
 		}
+		require_once __DIR__.'/gmo_aozora/SecretStorage.php';
+		$setting = \gmo_aozora\SecretStorage::protectInternalSettings($this, $setting);
 		if (empty($setting["error_report_level"])) {
 			$setting["error_report_level"] = "legacy_compatible";
 		}

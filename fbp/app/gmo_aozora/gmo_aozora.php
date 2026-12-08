@@ -13,7 +13,18 @@ class gmo_aozora {
     }
     public function migrate_storage(Controller $ctl): array {
         if (PHP_SAPI !== 'cli') throw new DomainException('CLI only');
-        return $ctl->create_gmo_aozora()->migrate_storage();
+        $result = $ctl->create_gmo_aozora()->migrate_storage();
+        $ctl->set_session('setting', $ctl->db('setting','setting')->get(1) ?: []);
+        $ctl->stop_res = true;
+        echo json_encode(['ok'=>true]+$result, JSON_THROW_ON_ERROR);
+        return $result;
+    }
+    public function storage_check(Controller $ctl): array {
+        if (PHP_SAPI !== 'cli') throw new DomainException('CLI only');
+        $result = $ctl->create_gmo_aozora()->storage_status();
+        $ctl->stop_res = true;
+        echo json_encode(['ok'=>true]+$result, JSON_THROW_ON_ERROR);
+        return $result;
     }
     private function post(Controller $ctl): void {
         $this->admin($ctl);
