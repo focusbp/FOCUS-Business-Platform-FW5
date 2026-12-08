@@ -26,6 +26,13 @@ class gmo_aozora {
         echo json_encode(['ok'=>true]+$result, JSON_THROW_ON_ERROR);
         return $result;
     }
+    public function cleanup_expired(Controller $ctl): array {
+        if (PHP_SAPI !== 'cli') throw new DomainException('CLI only');
+        $result = $ctl->create_gmo_aozora()->cleanup_expired();
+        $ctl->stop_res = true;
+        echo json_encode(['ok'=>true]+$result, JSON_THROW_ON_ERROR);
+        return $result;
+    }
     private function post(Controller $ctl): void {
         $this->admin($ctl);
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new DomainException('設定画面から操作してください。');

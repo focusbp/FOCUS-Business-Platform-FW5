@@ -65,11 +65,27 @@ final class Client {
         if ($row) $this->connection->update(['id' => $row['id'], 'config_hash' => '', 'access_token' => '', 'refresh_token' => '', 'expires_at' => 0, 'scope' => '']);
         $this->connection->sync_writes();
     }
+    /** No network calls and no decryption: overwrite expired access-token bytes in the live DB. */
+    public function cleanup_expired(): array {
+        $result = ['access_deleted'=>0,'refresh_deleted'=>0,'refresh_expiry_known'=>false];
+        if ($this->sandbox) return $result;
+        $row = $this->connection->get(1);
+        if (!$row || (string)($row['access_token'] ?? '') === '') return $result;
+        $expiry = (int)($row['expires_at'] ?? 0);
+        if ($expiry > 0 && $expiry <= time()) {
+            // FFM delete() is a tombstone; update() rewrites the fixed-length record instead.
+            $this->connection->update(['id'=>$row['id'],'access_token'=>'']);
+            $this->connection->sync_writes();
+            $result['access_deleted'] = 1;
+        }
+        return $result;
+    }
     public function connection_status(): array {
         $c = $this->config();
         if ($this->sandbox) return ['environment' => 'sunabar', 'connected' => $c['sunabar_token'] !== '', 'expires_at' => 0];
+        $this->cleanup_expired();
         $row = $this->connection->get(1) ?: [];
-        return ['environment' => 'production', 'connected' => !empty($row['access_token']) && hash_equals($this->configuration_fingerprint(), (string)($row['config_hash'] ?? '')), 'expires_at' => (int)($row['expires_at'] ?? 0)];
+        return ['environment' => 'production', 'connected' => !empty($row['refresh_token']) && hash_equals($this->configuration_fingerprint(), (string)($row['config_hash'] ?? '')), 'expires_at' => (int)($row['expires_at'] ?? 0)];
     }
     private function token_request(array $form): array {
         $c = $this->production_config();
@@ -97,11 +113,18 @@ final class Client {
             return $c['sunabar_token'];
         }
         $this->production_config();
+        $this->cleanup_expired();
         $row = $this->connection->get(1) ?: [];
         if (empty($row['refresh_token']) || !hash_equals($this->configuration_fingerprint(), (string)($row['config_hash'] ?? ''))) throw new ApiException('authorization_required');
         if ((int)($row['expires_at'] ?? 0) <= time() + 60) {
             $store = new SecretStorage($this->ctl);
-            $tokens = $this->token_request(['grant_type' => 'refresh_token', 'refresh_token' => $store->open($row['refresh_token'],'connection:refresh_token')]);
+            try {
+                $tokens = $this->token_request(['grant_type' => 'refresh_token', 'refresh_token' => $store->open($row['refresh_token'],'connection:refresh_token')]);
+            } catch (ApiException $e) {
+                // Only an explicit rejection of this refresh grant proves it cannot be used.
+                if ($e->httpStatus === 400 && $e->errorCode === 'invalid_grant' && !$e->outcomeUnknown) $this->disconnect();
+                throw $e;
+            }
             $this->save_tokens($tokens);
             $row = $this->connection->get(1);
         }
