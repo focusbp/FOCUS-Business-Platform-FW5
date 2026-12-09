@@ -11,3 +11,5 @@ Smarty 5.8.0 → 5.9.1、PHPMailer 6.6.0 → 7.5.0、Parsedown 1.7.4 → 1.8.0�
 ## 旧Smartyの撤去
 
 利用者の指示で旧Smarty 4.3.1を配布ソースから削除。共通と各アプリの実装の静的検索では直接参照なし。過去の検証スクリプト3本（app-waaのtemplate_verify、app-repairforceのlegacy_mail、app-soshikikaikakuのfree-trial-reminder）は旧版を直接参照しており、再利用前に標準Bootstrapへの追従が必要。過去の検証資産は今回変更しない。ライセンス一覧を現行5.9.1に更新。本番撤去確認は後続記録を参照。
+
+cfb977fを通常配布先4台へ本番反映し、月次確認処理で89アプリのSmartyが5.9.1のみであることを確認。収集エラーなし。削除後の互換性23項目成功、対象アプリの公開・管理入口はHTTP 200、PHPエラー表示なし。
