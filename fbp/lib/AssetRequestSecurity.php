@@ -15,6 +15,8 @@ final class AssetRequestSecurity {
 
     public static function initialize(): void {
         ini_set('display_errors', '0');
+        require_once __DIR__ . '/HttpResponseSecurity.php';
+        HttpResponseSecurity::apply();
         header('X-Content-Type-Options: nosniff');
         set_exception_handler(static function (Throwable $error): void {
             self::reject();

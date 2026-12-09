@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . "/lib/HttpResponseSecurity.php";
+HttpResponseSecurity::apply();
 
 require_once __DIR__ . "/lib/Dirs.php";
 require_once __DIR__ . "/lib/PollingSecurity.php";

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . "/lib/HttpResponseSecurity.php";
+HttpResponseSecurity::apply();
 
 // セッション・ライブラリ・DB の初期化前に既知の探索 URL を拒否する。
 prohibit_url_check();

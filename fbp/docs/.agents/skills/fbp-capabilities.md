@@ -17,6 +17,8 @@
 
 2026-12-09 分割アップロード追加対策（テスト反映済み・本番未反映）: sliced_file固定fmtへ所有ハッシュ・総分割数・次番号・バイト数・完了状態を保存。タブ/ユーザー/認証世代とログイン毎の鍵で所有権を分離し、logoutで鍵を失効。FFM排他中の順序判定と書込みで重複/完了後追記を拒否。1ファイル1GiB、1分割1MiB、標準クライアント100KiB。旧開始済みアップロードは再開始必須。app-fwtest tests/sliced-uploadで実FFM・別プロセス競合を確認。Vimeo実通信は未検証。
 
+2026-12-09 共通応答ヘッダー（テスト検証済み・本番未反映）: app/polling/動的JS・CSS入口は早期エラーを含めnosniffを付与。既存passkey配置設定の許可ホスト＋直接TLSまたは登録TLS終端ピアに限定し、HSTS max-age=86400を付与する。ホスト全体に適用、includeSubDomains/preloadなし。設定未登録ホスト・Webサーバー単独応答は対象外。検証: app-fwtest tests/security-hardening/http-headers.php、ブラウザーによるログイン/Ajax/200・403・404・405応答確認。
+
 2026-12-09 共通診断対策（テスト反映済み・本番未反映）: セッションCookieにSecure/HttpOnlyと未指定時SameSite=Laxを適用し、明示Noneは維持。JS/CSS配信入口はクラス識別子を検証し、未知クラスを詳細なし404へ。分割アップロードの追記・Vimeo送信は開始セッションの所有IDを要求するため、配布前に開始済みの分割アップロードは再開始が必要。HTTPS前提。検証記録: app-fwtest tests/security-hardening。
 
 ローカル管理者の診断補助: Nuclei・ZAP・Nmap・Semgrep CEを導入済み（2026-12-09）。scriptsの起動ラッパーを利用し、対象・範囲の許可後に実行する。導入のみで顧客自動タスクの提供範囲・外部診断許可を拡大しない。PHPの静的解析はCEエンジンを使用。根拠: scripts/docs/security-tools.md。
