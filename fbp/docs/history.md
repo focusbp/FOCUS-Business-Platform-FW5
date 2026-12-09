@@ -1,6 +1,6 @@
 ## 2026-12-10 依存ライブラリのセキュリティー更新
 
-- Smarty 5.9.1、PHPMailer 7.5.0、Parsedown 1.8.0へ更新し、日付プラグインと構造化Markdownを適合。互換性・メール・表示検証が成功。テスト反映済み、本番未反映。[検証範囲](dependency-security-update.md)参照。
+- Smarty 5.9.1、PHPMailer 7.5.0、Parsedown 1.8.0へ更新し、日付プラグインと構造化Markdownを適合。互換性・メール・表示検証が成功。承認後fef1c98を通常配布先4台へ本番反映し、89アプリの配置版一致と対象アプリの公開・ログイン入口を確認。[検証範囲](dependency-security-update.md)参照。
 
 ## 2026-12-09 標準画面の一覧表示準備
 
