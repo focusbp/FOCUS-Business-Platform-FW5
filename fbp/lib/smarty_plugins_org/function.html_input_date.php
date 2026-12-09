@@ -1,7 +1,7 @@
 <?php
 
 if (!function_exists('smarty_function_escape_special_chars')) {
-	require_once __DIR__ . "/../../lib_ext/smarty-5.8.0/src/functions.php";
+	require_once __DIR__ . "/../../lib_ext/smarty-5.9.1/src/functions.php";
 }
 
 function smarty_function_html_input_date($params, Smarty_Internal_Template $template)

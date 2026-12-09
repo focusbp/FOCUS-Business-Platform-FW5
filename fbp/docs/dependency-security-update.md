@@ -1,0 +1,9 @@
+# 依存ライブラリ更新（2026-12-10）
+
+Smarty 5.8.0 → 5.9.1、PHPMailer 6.6.0 → 7.5.0、Parsedown 1.7.4 → 1.8.0へ更新。公式タグの配布物と導入コードの一致を確認した。Smarty読込先と日付プラグイン参照を変更し、ParsedownStructuredを新しい内部要素形式へ適合させた。
+
+公式配布元: [Smarty](https://github.com/smarty-php/smarty/releases/tag/v5.9.1)、[PHPMailer](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.5.0)、[Parsedown](https://github.com/erusev/parsedown/releases/tag/1.8.0)。
+
+専用テスト環境でセキュリティー・互換性23項目、既存textarea表示21項目、メール処理37項目が成功。メールは外部送信せず、隔離したループバックSMTPでMIME配送・BCC・失敗処理を確認。PHP構文178ファイルを確認。2アプリのログイン入口と対象アプリ公開ページはHTTP 200で表示。管理画面ログイン後の全操作・銀行実通信は対象外。
+
+テスト反映まで完了、本番未反映。残存する旧Smarty 4.3.1は今回変更していない。標準Bootstrapは5.9.1を使用するが、独自読込まで更新済みとは扱わない。この検証は全体の脆弱性不存在を保証しない。

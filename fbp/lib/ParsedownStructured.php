@@ -23,7 +23,8 @@ class ParsedownStructured extends Parsedown
     protected function element(array $Element)
     {
         $type = $Element['name'];
-        $content = isset($Element['text']) ? $Element['text'] : '';
+        $Element = $this->handle($Element);
+        $content = $this->plainText($Element);
 
         switch ($type) {
             case 'p':
@@ -38,8 +39,8 @@ class ParsedownStructured extends Parsedown
                 break;
             case 'ul': case 'ol':
                 $items = [];
-                foreach ($Element['text'] as $li) {
-                    $items[] = is_array($li['text']) ? $this->flatten($li['text']) : $li['text'];
+                foreach ($Element['elements'] ?? [] as $li) {
+                    $items[] = $this->plainText($li);
                 }
                 $this->parsedElements[] = [
                     'type' => 'list',
@@ -60,7 +61,8 @@ class ParsedownStructured extends Parsedown
                 ];
                 break;
             case 'pre':
-                if (is_array($content) && isset($content['name']) && $content['name'] === 'code') {
+                if (isset($Element['element']) && ($Element['element']['name'] ?? '') === 'code') {
+                    $content = $Element['element'];
                     $this->parsedElements[] = [
                         'type' => 'code_block',
                         'text' => $content['text'],
@@ -73,14 +75,14 @@ class ParsedownStructured extends Parsedown
                 break;
             case 'table':
                 $table = ['type' => 'table', 'header' => [], 'rows' => []];
-                $thead = $Element['text'][0]['text'][0]['text'];
+                $thead = $Element['elements'][0]['elements'][0]['elements'];
                 foreach ($thead as $cell) {
-                    $table['header'][] = $this->flatten($cell['text']);
+                    $table['header'][] = $this->plainText($cell);
                 }
-                foreach ($Element['text'][1]['text'] as $row) {
+                foreach ($Element['elements'][1]['elements'] as $row) {
                     $rowData = [];
-                    foreach ($row['text'] as $cell) {
-                        $rowData[] = $this->flatten($cell['text']);
+                    foreach ($row['elements'] as $cell) {
+                        $rowData[] = $this->plainText($cell);
                     }
                     $table['rows'][] = $rowData;
                 }
@@ -92,6 +94,20 @@ class ParsedownStructured extends Parsedown
         }
 
         return ''; // no HTML output
+    }
+
+    private function plainText(array $element): string
+    {
+        $renderer = new class extends Parsedown {
+            public function renderElement(array $element, array $definitions): string {
+                $this->DefinitionData = $definitions;
+                return $this->element($element);
+            }
+        };
+        $renderer->setSafeMode(true);
+        $html = $renderer->renderElement($element, $this->DefinitionData);
+        $html = preg_replace('/<br\s*\/?\s*>/i', "\n", $html);
+        return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     private function flatten($text)

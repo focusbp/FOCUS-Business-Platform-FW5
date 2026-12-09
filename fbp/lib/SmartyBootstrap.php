@@ -1,10 +1,10 @@
 <?php
 
 function fbp_include_smarty(): void {
-	include_once __DIR__ . "/../lib_ext/smarty-5.8.0/libs/Smarty.class.php";
-	include_once __DIR__ . "/../lib_ext/smarty-5.8.0/src/functions.php";
+	include_once __DIR__ . "/../lib_ext/smarty-5.9.1/libs/Smarty.class.php";
+	include_once __DIR__ . "/../lib_ext/smarty-5.9.1/src/functions.php";
 	if (!defined('SMARTY_PLUGINS_DIR')) {
-		define('SMARTY_PLUGINS_DIR', __DIR__ . "/../lib_ext/smarty-5.8.0/libs/plugins/");
+		define('SMARTY_PLUGINS_DIR', __DIR__ . "/../lib_ext/smarty-5.9.1/libs/plugins/");
 	}
 	if (class_exists('\Smarty\Smarty') && !class_exists('Smarty')) {
 		class_alias('\Smarty\Smarty', 'Smarty');
