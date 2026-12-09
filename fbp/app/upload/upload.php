@@ -1,14 +1,10 @@
 <?php
+require_once __DIR__ . "/SlicedUpload.php";
 
 class upload {
 
 	private $ffm;
 
-	private function require_owned_slice($id): void {
-		if (!is_scalar($id) || !isset($_SESSION['__fbp_owned_slices'][(string) $id])) {
-			throw new RuntimeException('Upload does not belong to this session.');
-		}
-	}
 
 	function __construct(Controller $ctl) {
 
@@ -33,71 +29,23 @@ class upload {
 	}
 
 	function sliced_data(Controller $ctl) {
-
-		$uploadDir = $ctl->dirs->datadir . "/upload/";
-
-		// Retrieve POST data
-		$partData = base64_decode((string) ($_POST["slicedata"] ?? ""));
-		$filename = $_POST["filename"] ?? "";
-		$partIndex = (int) ($_POST["k"] ?? 0);
-		$totalParts = (int) ($_POST["totalParts"] ?? 0);
-		$sliced_file_id = $_POST["sliced_file_id"] ?? "";
-		$d = [];
-
-		// Create the file if the first part is being uploaded
-		if ($partIndex == 1) {
-			// Ensure upload directory exists
-			if (!is_dir($uploadDir)) {
-				mkdir($uploadDir);
-			}
-
-			$d["time_created"] = time();
-			$d["filename"] = $filename;
-			$this->ffm->insert($d);
-			$sliced_file_id = $d["id"];
-			$_SESSION['__fbp_owned_slices'][(string) $sliced_file_id] = true;
-			$pathname = "sliced_" . $sliced_file_id;
-			$d["pathname"] = $pathname;
-			$this->ffm->update($d);
-
-			// Open the file for writing
-			$file = fopen($uploadDir . $pathname, 'w');
-		} else {
-
-			$this->require_owned_slice($sliced_file_id);
-			$d = $this->ffm->get($sliced_file_id);
-			$pathname = $d["pathname"];
-			if (!preg_match('/\Asliced_[0-9]+\z/D', (string) $pathname)) {
-				throw new RuntimeException('Invalid upload path.');
-			}
-
-			// Append to the existing file
-			$file = fopen($uploadDir . $pathname, 'a');
-		}
-
-		// Write the current part data
-		fwrite($file, $partData);
-		fclose($file);
-
-		// If this is the last part, finalize the upload
-		$ret = [];
-		$ret["sliced_file_id"] = $sliced_file_id;
-
-		if ($partIndex == $totalParts) {
-			$d["flg_finish"] = 1;
-			$this->ffm->update($d);
-		}
-
-		$ctl->append_res_data("sliced", $ret);
-	}
+        try {
+            $owner = SlicedUpload::owner($ctl);
+            $id = SlicedUpload::receive($this->ffm, $ctl->dirs->datadir . '/upload', $owner, $_POST);
+            $ctl->append_res_data('sliced', ['sliced_file_id'=>$id]);
+        } catch (DomainException $e) {
+            $ctl->append_res_data('sliced', ['error'=>$e->getMessage()]);
+        }
+    }
 
 	function send_to_vimeo(Controller $ctl) {
 		$sliced_file_id = $ctl->POST("sliced_file_id");
-		$this->require_owned_slice($sliced_file_id);
+		$owner = SlicedUpload::owner($ctl);
 		$title = $ctl->POST("title");
 		$description = $ctl->POST("description");
 
-		$d = $this->ffm->get($sliced_file_id);
+		$d = SlicedUpload::owned($this->ffm, $sliced_file_id, $owner);
+        if ((int)$d['flg_finish'] !== 1) throw new DomainException('アップロードが完了していません。');
 		$pathname = $d["pathname"];
 
 		$uploadDir = $ctl->dirs->datadir . "/upload/";

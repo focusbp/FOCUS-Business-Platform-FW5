@@ -2,4 +2,9 @@ id,24,N
 time_created,24,N
 filename,255,T
 pathname,255,T
+owner_hash,64,T
+total_parts,24,N
+next_part,24,N
+bytes_written,24,N
+flg_finish,1,N
 

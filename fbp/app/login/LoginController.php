@@ -90,6 +90,7 @@ class LoginController {
         if ($b->ajaxForm) ManagementCsrf::forget($ctl->dirs->datadir);
         foreach ($user as $key=>$value) $ctl->set_session($key === 'id' ? 'user_id' : $key, $value);
         $ctl->set_session('login', true);
+        $ctl->set_session('sliced_upload_key', null);
         $ctl->set_session('app_admin', (int)$user['type'] === 0);
         $ctl->set_session('passkey_epoch', $identity['epoch']);
         $ctl->set_session('passkey_authentication_method', $authentication);

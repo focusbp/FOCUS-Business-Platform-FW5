@@ -4936,6 +4936,10 @@ $("body").on("change", "#sliced_file", function (e) {
 	var mode = $("#sliced_file").data("mode");
 
 	var size = f.size;
+	if (size === 0 || size > 1073741824) {
+		$("#sliced_error").text("ファイルは1バイト以上、1GiB以内にしてください。");
+		return;
+	}
 	var filename = f.name;
 	var count = Math.ceil(size / slice_size); // Calculate the number of slices
 	sliced_file_id = 0;
@@ -4952,12 +4956,16 @@ $("body").on("change", "#sliced_file", function (e) {
 				formData.append("slicedata", btoa(base64));
 				formData.append("filename", filename);
 				formData.append("k", k);
+				formData.append("totalParts", count);
 				formData.append("class", "upload");
 				formData.append("function", "sliced_data");
 				formData.append("sliced_file_id", sliced_file_id)
 
 				appcon("app.php", formData, function (d) {
-
+					if (!d.sliced || d.sliced.error) {
+						$("#sliced_error").text(d.sliced ? d.sliced.error : "アップロードを再開始してください。");
+						return;
+					}
 					sliced_file_id = d["sliced"]["sliced_file_id"];
 
 					$("#sliced_error").html("Uploading... " + k + " / " + count + " " + Math.ceil(100 * k / count).toString() + "% ");
