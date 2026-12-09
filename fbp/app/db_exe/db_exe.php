@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../../lib/SingleRecordScreen.php";
 require_once __DIR__ . "/../../lib/StandardScreenAction.php";
 require_once __DIR__ . "/../../lib/StandardScreenForm.php";
+require_once __DIR__ . "/../../lib/StandardScreenList.php";
 
 
 require_once __DIR__ . "/ExcelGridActions.php";
@@ -1118,6 +1119,13 @@ class db_exe {
 
 		// Encrypt ID and change data
 		$ctl->assign_field_settings("group1",$this->table_name, 'list', false,true,true);
+		if ((int)($this->db_setting['screen_build_type'] ?? 0) === 0) {
+			$list = new StandardScreenList($this->table_name, (array)$ctl->smarty->getTemplateVars('group1'), $rows);
+			if ($list->prepare($ctl, (string)($this->db_setting['standard_screen_class'] ?? ''))) {
+				$ctl->assign('group1', $list->fields);
+				$rows = $list->rows;
+			}
+		}
 		if (ExcelGrid::config($ctl,$this->table_name)) foreach ($rows as &$r) $r['_excel_errors']=ExcelGrid::errors($ctl,$this->table_name,(int)$r['id']); unset($r);
         $ctl->assign("rows",$rows);
 		

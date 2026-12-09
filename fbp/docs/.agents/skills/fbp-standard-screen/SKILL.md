@@ -57,6 +57,7 @@ description: Build, maintain, or adjust FBP Standard Screen note management usin
 6. 保存時の共通副作用は、画面専用処理ではなく対象ノートの `post_action_class` に寄せ、Standard Screen、Original Screen、MCP Server の Note CRUD で同じ動きにする。
    標準フォームを維持して追加・編集・削除の実行処理を上書きする場合は、ノートの `standard_screen_class` を指定する。推奨名は `<tb_name>_customize_standard_screen`。実装する関数と担当範囲は [標準画面カスタマイズ](references/customize-standard-screen.md) と、リンク先のadd/edit/delete別テンプレートを使う。
    フォームの表示準備は同じクラスの `prepare_add/prepare_edit(Controller $ctl, StandardScreenForm $form): void` で行う。選択肢・表示名・初期値・非表示・読取り専用をこの描画だけに適用する。[prepare関数の契約とテンプレート](references/customize-standard-screen.md#フォームの表示準備)を使い、表示制御を保存時の権限・値検証の代わりにしない。
+   一覧へ関連情報を表示する場合は、同じクラスの `prepare_list(Controller $ctl, StandardScreenList $list): void` で表示専用項目と値を追加できる。検索・認可後のメイン一覧だけに適用し、保存済みの値や行構成を変更しない。契約は上記参照の「一覧の表示準備」に従う。
 7. 標準の編集・削除導線を独自化する場合は、対象 screen の `screen_fields` を空にして標準アイコンを非表示にし、`db_additionals` の行ボタンで専用クラス・専用ダイアログを実装する。
 8. `screen_fields` 登録・変更後は前節のチェッカーで設定・項目・順番を確認する。ビルダーの検査済み結果がある場合は再実行しない。
 

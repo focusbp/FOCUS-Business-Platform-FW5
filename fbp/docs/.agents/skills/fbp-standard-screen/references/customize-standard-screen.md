@@ -88,3 +88,12 @@ $action->finish($db->get($row['id']), $before);
 - `standard()` と `finish()` の二重実行は例外。メソッドreturn後に標準処理を追加実行しない。
 - 標準複製・日時変更・並び替え、Excelセル保存、Original Screen、API/CLIのdata更新、MCP CRUDは対象外。これらも含めた制限はDSP等で別途設計する。
 - FFMは複数DB・添付処理のロールバックを保証しない。finishで保存前検証を代用しない。後処理は既存post_action_classを維持する。
+
+## 一覧の表示準備
+
+`prepare_list(Controller $ctl, StandardScreenList $list): void` は標準画面のメイン一覧（検索＋一覧・Manual Sort）の検索と認可の後、描画前に実行する。`standard_screen_class` 未設定またはメソッドなしの場合は従来どおり。子一覧・カレンダー・Excel一覧には適用しない。
+
+- `$list->table` は対象ノート名。`fields` に表示専用の項目定義（parameter_name、parameter_title、type等）を挿入し、`rows` の同名キーへ関連データから取得した表示値を追加できる。標準の表示テンプレートを使う。保存用のDB項目やscreen_fieldsへの二重登録は不要。
+- 行の追加・削除・順序変更、IDや既存の保存値の変更、項目名の重複は拒否する。検索・ソート・ページングは既存のDB項目に対して行い、表示専用項目を検索項目として登録しない。
+- DB保存、設定変更、送信等の副作用は実装しない。関連DBへの読取りは既存のDSPを維持する。参照情報を追加するために認可範囲を広げない。
+- 共通の契約テストは専用検証アプリのtests/standard_customize/list.php。導入アプリで実際の一覧描画と参照関係を確認する。
