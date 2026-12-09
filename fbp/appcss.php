@@ -1,7 +1,8 @@
 <?php
 
 
-ini_set('display_errors',1);
+require_once __DIR__ . '/lib/AssetRequestSecurity.php';
+AssetRequestSecurity::initialize();
 error_reporting(E_ALL & ~E_NOTICE);
 
 header('Content-Type: text/css');
@@ -13,6 +14,9 @@ $class = $_GET["class"] ?? "";
 $css_class = $_GET["css_class"] ?? "";
 if(empty($css_class)){
 	$css_class = $class;
+}
+if (!AssetRequestSecurity::valid($class) || !AssetRequestSecurity::valid($css_class)) {
+    AssetRequestSecurity::reject();
 }
 
 include("lib/Dirs.php");

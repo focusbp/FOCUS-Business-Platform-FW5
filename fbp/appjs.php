@@ -1,5 +1,6 @@
 <?php
-ini_set('display_errors',1);
+require_once __DIR__ . '/lib/AssetRequestSecurity.php';
+AssetRequestSecurity::initialize();
 error_reporting(E_ALL & ~E_NOTICE);
 
 header('Content-Type: text/javascript');
@@ -7,7 +8,8 @@ header("Cache-Control:no-cache,no-store,must-revalidate,max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma:no-cache");
 
-$class = $_GET["class"];
+$class = $_GET["class"] ?? null;
+if (!AssetRequestSecurity::valid($class)) AssetRequestSecurity::reject();
 
 include("lib/Dirs.php");
 $dir = new Dirs();

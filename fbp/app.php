@@ -41,6 +41,8 @@ if (isset($_REQUEST[session_name()])) {
 }
 
 // Session Start
+require_once __DIR__ . '/lib/SessionCookieSecurity.php';
+SessionCookieSecurity::configure();
 session_start();
 require_once __DIR__ . '/lib/ManagementCsrf.php';
 require_once __DIR__ . '/lib/WindowSession.php';

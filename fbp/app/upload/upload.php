@@ -4,6 +4,12 @@ class upload {
 
 	private $ffm;
 
+	private function require_owned_slice($id): void {
+		if (!is_scalar($id) || !isset($_SESSION['__fbp_owned_slices'][(string) $id])) {
+			throw new RuntimeException('Upload does not belong to this session.');
+		}
+	}
+
 	function __construct(Controller $ctl) {
 
 		if ($ctl->GET("function") == "pull"
@@ -49,6 +55,7 @@ class upload {
 			$d["filename"] = $filename;
 			$this->ffm->insert($d);
 			$sliced_file_id = $d["id"];
+			$_SESSION['__fbp_owned_slices'][(string) $sliced_file_id] = true;
 			$pathname = "sliced_" . $sliced_file_id;
 			$d["pathname"] = $pathname;
 			$this->ffm->update($d);
@@ -57,8 +64,12 @@ class upload {
 			$file = fopen($uploadDir . $pathname, 'w');
 		} else {
 
+			$this->require_owned_slice($sliced_file_id);
 			$d = $this->ffm->get($sliced_file_id);
 			$pathname = $d["pathname"];
+			if (!preg_match('/\Asliced_[0-9]+\z/D', (string) $pathname)) {
+				throw new RuntimeException('Invalid upload path.');
+			}
 
 			// Append to the existing file
 			$file = fopen($uploadDir . $pathname, 'a');
@@ -82,6 +93,7 @@ class upload {
 
 	function send_to_vimeo(Controller $ctl) {
 		$sliced_file_id = $ctl->POST("sliced_file_id");
+		$this->require_owned_slice($sliced_file_id);
 		$title = $ctl->POST("title");
 		$description = $ctl->POST("description");
 

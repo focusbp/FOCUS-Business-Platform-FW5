@@ -29,6 +29,8 @@ if (!PollingSecurity::isValidPollingId($polling_id)
 	polling_respond(400, ["success" => false, "message" => "Invalid Request"]);
 }
 
+require_once __DIR__ . '/lib/SessionCookieSecurity.php';
+SessionCookieSecurity::configure();
 session_start();
 if (!PollingSecurity::isOwnedByCurrentSession($polling_id, $polling_token)) {
 	session_write_close();
