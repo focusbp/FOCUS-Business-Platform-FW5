@@ -1,0 +1,13 @@
+id,24,N
+asset_key,80,T
+title,255,T
+kind,8,T
+source,16,T
+path,1024,T
+version,80,T
+license,255,T
+group_name,80,T
+sort,24,N
+enabled,1,N
+loading,16,T
+reason,1024,T

@@ -2514,6 +2514,7 @@ class Controller_class implements Controller {
 			"mcp_manage",
 			"panel_constants",
 			"public_assets",
+			"html_assets",
 			"public_pages_registry",
 			"release",
 			"webhook_rule",

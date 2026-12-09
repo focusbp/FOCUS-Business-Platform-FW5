@@ -8,6 +8,7 @@
 		<li><a href="#tabs-embed-app" invoke-class="embed_app" invoke-function="page">{$panel_tab_labels.embed_app}</a></li>
 		<li><a href="#tabs-mcp-server" invoke-class="mcp_manage" invoke-function="page">{$panel_tab_labels.mcp_server}</a></li>
 		<li><a href="#tabs-public-pages" invoke-class="public_pages_registry" invoke-function="page">{$panel_tab_labels.public_pages}</a></li>
+		<li><a href="#tabs-html-assets" invoke-class="html_assets" invoke-function="page">HTML読み込みファイル</a></li>
 		<li><a href="#tabs-public-assets" invoke-class="public_assets" invoke-function="page">{$panel_tab_labels.public_assets}</a></li>
 		<li><a href="#tabs-buttons" invoke-class="db_additionals" invoke-function="list">{$panel_tab_labels.db_additionals}</a></li>
 		<li><a href="#tabs-cron" invoke-class="cron" invoke-function="page">{$panel_tab_labels.cron}</a></li>
@@ -28,6 +29,7 @@
 	</div>
 	<div id="tabs-public-pages">
 	</div>
+	<div id="tabs-html-assets"></div>
 	<div id="tabs-public-assets">
 	</div>
 	<div id="tabs-buttons">
