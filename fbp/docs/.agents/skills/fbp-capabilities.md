@@ -17,7 +17,7 @@
 
 2026-12-09 分割アップロード追加対策（テスト反映済み・本番未反映）: sliced_file固定fmtへ所有ハッシュ・総分割数・次番号・バイト数・完了状態を保存。タブ/ユーザー/認証世代とログイン毎の鍵で所有権を分離し、logoutで鍵を失効。FFM排他中の順序判定と書込みで重複/完了後追記を拒否。1ファイル1GiB、1分割1MiB、標準クライアント100KiB。旧開始済みアップロードは再開始必須。app-fwtest tests/sliced-uploadで実FFM・別プロセス競合を確認。Vimeo実通信は未検証。
 
-2026-12-09 HTML読み込みファイル（専用テスト環境で検証済み・本番未反映）: 開発パネルでアプリJS/CSSの実ファイルをimages/html-assets配下へアップロード・差し替えし、Smarty `{html_asset key="..."}`／`{html_assets group="..." kind="js|css"}` で明示読込。共通標準ライブラリは対象外。本番直接変更禁止、通常アプリリリース対象。編集元へ保存するためのCLI初期設定が必要。Square遅延読込・CSP自動許可・既存タグ自動移行は含まない。根拠: docs/html-assets.md、app-fwtest tests/html-assets。
+2026-12-09 HTML読み込みファイル（専用テスト環境で検証済み・通常配布先4台へ本番反映済み）: 開発パネルでアプリJS/CSSの実ファイルをimages/html-assets配下へアップロード・差し替えし、Smarty `{html_asset key="..."}`／`{html_assets group="..." kind="js|css"}` で明示読込。共通標準ライブラリは対象外。本番直接変更禁止、通常アプリリリース対象。編集元へ保存するためのCLI初期設定が必要。Square遅延読込・CSP自動許可・既存タグ自動移行は含まない。根拠: docs/html-assets.md、app-fwtest tests/html-assets。
 
 2026-12-09 共通応答ヘッダー（テスト検証済み・通常配布先4台へ本番反映済み）: app/polling/動的JS・CSS入口は早期エラーを含めnosniffを付与。既存passkey配置設定の許可ホスト＋直接TLSまたは登録TLS終端ピアに限定し、HSTS max-age=86400を付与する。ホスト全体に適用、includeSubDomains/preloadなし。設定未登録ホスト・Webサーバー単独応答は対象外。検証: app-fwtest tests/security-hardening/http-headers.php、ブラウザーによるログイン/Ajax/200・403・404・405応答確認。
 
