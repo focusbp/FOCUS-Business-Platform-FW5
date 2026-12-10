@@ -27,7 +27,7 @@
 
 2026-12-09 共通診断対策（テスト反映済み・本番未反映）: セッションCookieにSecure/HttpOnlyと未指定時SameSite=Laxを適用し、明示Noneは維持。JS/CSS配信入口はクラス識別子を検証し、未知クラスを詳細なし404へ。分割アップロードの追記・Vimeo送信は開始セッションの所有IDを要求するため、配布前に開始済みの分割アップロードは再開始が必要。HTTPS前提。検証記録: app-fwtest tests/security-hardening。
 
-ローカル管理者の診断補助: Nuclei・ZAP・Nmap・Semgrep CEを導入済み（2026-12-09）。scriptsの起動ラッパーを利用し、対象・範囲の許可後に実行する。導入のみで顧客自動タスクの提供範囲・外部診断許可を拡大しない。PHPの静的解析はCEエンジンを使用。根拠: scripts/docs/security-tools.md。
+ローカル管理者の診断補助: Nuclei・ZAP・Nmap・Semgrep CEを導入済み（2026-12-09）。scriptsの起動ラッパーを利用し、対象・範囲の許可後に実行する。Nuclei・ZAP・Nmapは先頭の `--url URL` と通信なしの `--dry-run` に対応。NmapはURLのホスト・ポートのサービス調査、ZAPはQuick Start能動診断を行う（2026-12-10）。導入のみで顧客自動タスクの提供範囲・外部診断許可を拡大しない。PHPの静的解析はCEエンジンを使用。根拠: scripts/docs/security-tools.md。
 
 DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で根拠・修正指示を確認し、変更／本番許可ONの不具合タスクから通常の事前チェック・Codex実行・親処理の本番リリースへ進める。実装とDSPを照合し、正常操作に必要な主体・入口・行・項目・操作へ条件を修正する。一括無効化・本人確認撤去・無条件許可は行わない。本番ファイルの直接読取り不足だけを理由に実装を中断せず、編集元・テスト検証から承認済み配布へ引き継ぐ。正常拒否・不明・許可OFF・共通framework修正は従来の制限を維持する。根拠: local-server-error-autofix、scripts/docs/server-error-ai-review.md、scripts/lib/server_error_dsp_workflow.md（2026-11-25）。
 
