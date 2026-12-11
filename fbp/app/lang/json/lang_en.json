@@ -687,6 +687,7 @@
   "restore.warning.project_code_mismatch": "Warning: The backup project code ({backup_code}) differs from the destination ({current_code}). Restoring will overwrite this project’s app and data. Check the contents before restoring.",
   "restore.restore_button": "Restore",
   "restore.restore_user_data": "Restore User Data",
+  "restore.keep_authentication_help": "When unchecked, keep the current users, passkeys and master-login authentication settings. The destination application’s authentication and connection settings are kept even when restoring settings.",
   "restore.restore_setting": "Restore Setting",
   "restore.restore_sensitive_setting": "Restore Sensitive Settings such as API Keys",
   "restore.success": "Successfully Restored.",

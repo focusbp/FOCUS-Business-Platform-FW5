@@ -27,6 +27,7 @@
 			<input type="checkbox" name="restore_user_data" value="1">
 			{t key="restore.restore_user_data"}
 		</label>
+		<p>{t key="restore.keep_authentication_help"}</p>
 	</div>
 
 	<div style="margin-bottom:10px;">

@@ -687,6 +687,7 @@
   "restore.warning.project_code_mismatch": "警告：バックアップのプロジェクトコード（{backup_code}）は復元先（{current_code}）と異なります。復元すると、このプロジェクトのアプリとデータが上書きされます。内容を確認してから復元してください。",
   "restore.restore_button": "復元",
   "restore.restore_user_data": "ユーザーデータを復元",
+  "restore.keep_authentication_help": "チェックを外すと、現在のユーザー・パスキー・マスターログインの認証設定を保持します。設定の復元を選択した場合も、対象アプリの認証・接続情報は保持します。",
   "restore.restore_setting": "設定を復元",
   "restore.restore_sensitive_setting": "APIキーなどの機密設定を復元",
   "restore.success": "復元が完了しました。",

@@ -165,44 +165,60 @@ class restore {
 		$preservedSensitiveSettings = $this->getPreservedSensitiveSettings($ctl);
 		$ctl->close_all_db();
 
+		// Validate before deleting anything, including a direct/repeated execution.
+		$zip = new ZipArchive();
+		if ($zip->open($this->zipfile) !== TRUE) {
+			$ctl->assign("fail", $ctl->t("release.validation.cannot_open_file", ["file" => $this->zipfile]));
+			$ctl->show_multi_dialog("Restore", "restore_done.tpl", $ctl->t("restore.dialog.restore"), 600, true, true);
+			return;
+		}
+		$info = json_decode($zip->getFromName('info.json') ?: '', true);
+		$valid = is_array($info) && ($info['type'] ?? '') === 'restore'
+			&& is_string($info['project_release_code'] ?? null) && $info['project_release_code'] !== '';
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$name = $zip->getNameIndex($i);
+			if (!is_string($name) || str_contains($name, "\\") || str_starts_with($name, '/')
+				|| preg_match('~(^|/)\.\.?(/|$)~', $name)) $valid = false;
+		}
+		if (!$valid) {
+			$zip->close();
+			$ctl->assign("fail", $ctl->t("restore.validation.invalid_restore_file"));
+			$ctl->show_multi_dialog("Restore", "restore_done.tpl", $ctl->t("restore.dialog.restore"), 600, true, true);
+			return;
+		}
+
 		// Delete files
 		//app
-		$this->deleteDirectoryContents("$this->dir/app"); //配下のみ削除
+		$this->deleteDirectoryContents("$this->dir/app", $excludedPaths); //配下のみ削除
 		$this->deleteDirectoryContents("$this->dir/data", $excludedPaths); //配下のみ削除
-		// Create a new zip archive
-		$zip = new ZipArchive();
+		// Iterate through each file in the archive
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$filename = $zip->getNameIndex($i);
+			if (str_ends_with($filename, '/')) continue;
 
-		// Open the zip file
-		if ($zip->open($this->zipfile) === TRUE) {
-			// Iterate through each file in the archive
-			for ($i = 0; $i < $zip->numFiles; $i++) {
-				$filename = $zip->getNameIndex($i);
+			// Only extract files from /app and /data directories
+			if ((strpos($filename, 'app/') === 0 || strpos($filename, 'data/') === 0) && !$this->isExcludedRestorePath($filename, $excludedPaths)) {
+				// Create the path for extraction
+				$filePath = $this->dir . '/' . $filename;
 
-				// Only extract files from /app and /data directories
-				if ((strpos($filename, 'app/') === 0 || strpos($filename, 'data/') === 0) && !$this->isExcludedRestorePath($filename, $excludedPaths)) {
-					// Create the path for extraction
-					$filePath = $this->dir . '/' . $filename;
-
-					// Ensure the directory structure is created
-					if (!is_dir(dirname($filePath))) {
-						mkdir(dirname($filePath), 0777, true);
-					}
-
-					// Extract the file
-					copy('zip://' . $this->zipfile . '#' . $filename, $filePath);
+				// Ensure the directory structure is created
+				if (!is_dir(dirname($filePath))) {
+					mkdir(dirname($filePath), 0777, true);
 				}
+
+				// Extract the file
+				copy('zip://' . $this->zipfile . '#' . $filename, $filePath);
 			}
-
-			unlink($this->zipfile);
-			$this->restorePreservedSensitiveSettings($ctl, $preservedSensitiveSettings);
-
-			$ctl->assign("success", $ctl->t("restore.success"));
-			
-			// cron再設定
-			$ctl->cron_set();
-		} else {
-			$ctl->assign("fail", $ctl->t("release.validation.cannot_open_file", ["file" => $this->zipfile]));
 		}
+
+		$zip->close();
+		unlink($this->zipfile);
+		$this->restorePreservedSensitiveSettings($ctl, $preservedSensitiveSettings);
+
+		$ctl->assign("success", $ctl->t("restore.success"));
+
+		// cron再設定
+		$ctl->cron_set();
 		$ctl->show_multi_dialog("Restore", "restore_done.tpl", $ctl->t("restore.dialog.restore"), 600, true, true);
 	}
 
@@ -224,7 +240,7 @@ class restore {
 			}
 			if (is_dir($path)) {
 				$this->deleteDirectoryContents($path, $excludedPaths);
-				rmdir($path); // 空のディレクトリを削除
+				if (count(scandir($path)) === 2) rmdir($path); // Preserved descendants keep their parent.
 			} else {
 				unlink($path); // ファイルを削除
 			}
@@ -236,7 +252,7 @@ class restore {
 		$excludedList = $excludedPaths ?? [];
 		foreach ($excludedList as $excludedPath) {
 			$normalizedExcludedPath = ltrim(str_replace("\\", "/", $excludedPath), "/");
-			if ($targetPath === rtrim($normalizedExcludedPath, "/") || strpos($targetPath, $normalizedExcludedPath) === 0) {
+			if ($targetPath === rtrim($normalizedExcludedPath, "/") || strpos($targetPath, rtrim($normalizedExcludedPath, "/") . "/") === 0) {
 				return true;
 			}
 		}
@@ -251,7 +267,11 @@ class restore {
 	private function getRestoreExcludedPaths(Controller $ctl) {
 		$excludedPaths = [];
 		if ((string) $ctl->POST("restore_user_data") !== "1") {
-			$excludedPaths[] = "data/user/";
+			// Users, identities, keys and authentication state are one preservation unit.
+			$excludedPaths = [
+				"data/user/", "data/passkey/", "data/login/",
+				"app/passkey/config.php", "data/_common/managed_login.php",
+			];
 		}
 		if ((string) $ctl->POST("restore_setting") !== "1") {
 			$excludedPaths[] = "data/setting/";
@@ -260,15 +280,21 @@ class restore {
 	}
 
 	private function getPreservedSensitiveSettings(Controller $ctl): ?array {
-		if ((string) $ctl->POST("restore_setting") !== "1" || (string) $ctl->POST("restore_sensitive_setting") === "1") {
-			return null;
-		}
+		if ((string) $ctl->POST("restore_setting") !== "1") return null;
 
 		$currentSetting = $ctl->get_setting();
-		$preservedSettings = [];
-		foreach ($this->sensitive_setting_keys as $key) {
-			$preservedSettings[$key] = $currentSetting[$key] ?? "";
+		$keys = (string) $ctl->POST("restore_sensitive_setting") === "1" ? [] : $this->sensitive_setting_keys;
+		if ((string) $ctl->POST("restore_user_data") !== "1") {
+			// Keeping users also keeps the destination's management-login identity.
+			$keys = array_unique(array_merge($keys, [
+				"project_release_code", "api_key", "api_secret", "api_key_map",
+				"release_api_key", "release_api_secret", "secret", "iv", "force_testmode",
+				"project_portal_url", "note_sync_url", "server_error_report_url",
+			]));
 		}
+		if (!$keys) return null;
+		$preservedSettings = [];
+		foreach ($keys as $key) $preservedSettings[$key] = $currentSetting[$key] ?? "";
 		return $preservedSettings;
 	}
 
