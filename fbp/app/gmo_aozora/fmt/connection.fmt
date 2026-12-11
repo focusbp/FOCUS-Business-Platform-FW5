@@ -4,3 +4,4 @@ access_token,512,T
 refresh_token,512,T
 expires_at,24,N
 scope,256,T
+refresh_expires_at,24,N

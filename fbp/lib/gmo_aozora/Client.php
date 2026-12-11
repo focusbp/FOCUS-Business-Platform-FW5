@@ -6,6 +6,9 @@ require_once __DIR__.'/SecretStorage.php';
 
 /** One corporate bank connection per application. No MCP or automatic POST retries. */
 final class Client {
+    // Bank-confirmed lifetime. Keep the initial grant's deadline on refresh,
+    // even if a replacement token is returned; only reauthorization resets it.
+    private const REFRESH_LIFETIME = 7776000;
     private $settings;
     private $connection;
     private $requests;
@@ -57,22 +60,35 @@ final class Client {
     public function exchange_authorization_code(string $code): void {
         $this->production_config();
         self::text($code, 128, 'authorization_code');
-        $this->save_tokens($this->token_request(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $this->get_redirect_uri()]));
+        $requestedAt = time();
+        $this->save_tokens($this->token_request(['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => $this->get_redirect_uri()]), $requestedAt, $requestedAt + self::REFRESH_LIFETIME);
     }
     public function disconnect(): void {
         if ($this->sandbox) throw new ApiException('oauth_unavailable_in_sunabar');
         $row = $this->connection->get(1);
-        if ($row) $this->connection->update(['id' => $row['id'], 'config_hash' => '', 'access_token' => '', 'refresh_token' => '', 'expires_at' => 0, 'scope' => '']);
+        if ($row) $this->connection->update(['id' => $row['id'], 'config_hash' => '', 'access_token' => '', 'refresh_token' => '', 'expires_at' => 0, 'refresh_expires_at' => 0, 'scope' => '']);
         $this->connection->sync_writes();
     }
-    /** No network calls and no decryption: overwrite expired access-token bytes in the live DB. */
+    /** No network calls/decryption: overwrite expired token bytes in the live DB. */
     public function cleanup_expired(): array {
         $result = ['access_deleted'=>0,'refresh_deleted'=>0,'refresh_expiry_known'=>false];
         if ($this->sandbox) return $result;
+        $result['refresh_expiry_known'] = true;
         $row = $this->connection->get(1);
-        if (!$row || (string)($row['access_token'] ?? '') === '') return $result;
+        if (!$row) return $result;
+        $hasAccess = (string)($row['access_token'] ?? '') !== '';
+        $hasRefresh = (string)($row['refresh_token'] ?? '') !== '';
+        $now = time();
+        $refreshExpiry = (int)($row['refresh_expires_at'] ?? 0);
+        if ($hasRefresh && ($refreshExpiry <= 0 || $refreshExpiry <= $now)) {
+            // Unknown legacy deadlines must not acquire a new 90-day lifetime.
+            $this->disconnect();
+            $result['access_deleted'] = (int)$hasAccess;
+            $result['refresh_deleted'] = 1;
+            return $result;
+        }
         $expiry = (int)($row['expires_at'] ?? 0);
-        if ($expiry > 0 && $expiry <= time()) {
+        if ($hasAccess && ($expiry <= 0 || $expiry <= $now)) {
             // FFM delete() is a tombstone; update() rewrites the fixed-length record instead.
             $this->connection->update(['id'=>$row['id'],'access_token'=>'']);
             $this->connection->sync_writes();
@@ -94,14 +110,19 @@ final class Client {
         else $form += ['client_id' => $c['client_id'], 'client_secret' => $c['client_secret']];
         return $this->decode($this->http->request('POST', 'https://api.gmo-aozora.com/ganb/api/auth/v1/token', $headers, http_build_query($form, '', '&', PHP_QUERY_RFC3986)), true);
     }
-    private function save_tokens(array $tokens): void {
+    private function save_tokens(array $tokens, int $requestedAt, int $refreshExpiresAt): void {
         foreach (['access_token', 'refresh_token'] as $key) self::text($tokens[$key] ?? null, 128, 'token_response');
         if (!isset($tokens['expires_in']) || !ctype_digit((string)$tokens['expires_in']) || (int)$tokens['expires_in'] < 1 || (int)$tokens['expires_in'] > 315360000) throw new ApiException('invalid_token_expiry');
         if (($tokens['token_type'] ?? '') !== 'Bearer') throw new ApiException('invalid_token_type');
         $scope = Configuration::scope((string)($tokens['scope'] ?? ''));
         $old = $this->connection->get(1);
         $store = new SecretStorage($this->ctl);
-        $row = ['config_hash' => $this->configuration_fingerprint(), 'access_token' => $store->seal($tokens['access_token'],'connection:access_token'), 'refresh_token' => $store->seal($tokens['refresh_token'],'connection:refresh_token'), 'expires_at' => time() + (int)$tokens['expires_in'], 'scope' => $scope];
+        // The request start is a conservative issuance bound, avoiding response latency.
+        if ($refreshExpiresAt <= time()) {
+            $this->disconnect();
+            throw new ApiException('authorization_required');
+        }
+        $row = ['config_hash' => $this->configuration_fingerprint(), 'access_token' => $store->seal($tokens['access_token'],'connection:access_token'), 'refresh_token' => $store->seal($tokens['refresh_token'],'connection:refresh_token'), 'expires_at' => $requestedAt + (int)$tokens['expires_in'], 'refresh_expires_at' => $refreshExpiresAt, 'scope' => $scope];
         if ($old) $this->connection->update(['id' => $old['id']] + $row);
         else $this->connection->insert($row);
         $this->connection->sync_writes();
@@ -118,6 +139,7 @@ final class Client {
         if (empty($row['refresh_token']) || !hash_equals($this->configuration_fingerprint(), (string)($row['config_hash'] ?? ''))) throw new ApiException('authorization_required');
         if ((int)($row['expires_at'] ?? 0) <= time() + 60) {
             $store = new SecretStorage($this->ctl);
+            $requestedAt = time();
             try {
                 $tokens = $this->token_request(['grant_type' => 'refresh_token', 'refresh_token' => $store->open($row['refresh_token'],'connection:refresh_token')]);
             } catch (ApiException $e) {
@@ -125,7 +147,7 @@ final class Client {
                 if ($e->httpStatus === 400 && $e->errorCode === 'invalid_grant' && !$e->outcomeUnknown) $this->disconnect();
                 throw $e;
             }
-            $this->save_tokens($tokens);
+            $this->save_tokens($tokens, $requestedAt, (int)$row['refresh_expires_at']);
             $row = $this->connection->get(1);
         }
         $scopes = explode(' ', (string)$row['scope']);
