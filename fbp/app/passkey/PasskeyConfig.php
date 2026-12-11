@@ -10,7 +10,7 @@ final class PasskeyConfig {
 
     public static function load(Controller $ctl): array {
         $file = dirname(__DIR__, 3) . '/classes/app/passkey/config.php';
-        if (!is_file($file)) throw new RuntimeException('パスキーは現在利用できません。');
+        if (!is_file($file)) throw new RuntimeException('パスキー設定を確認してください。');
         $all = require $file;
         $requestHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         // Gateway host is explicitly configured; legacy FBP testserver detection only recognizes test-* hosts.
@@ -31,8 +31,5 @@ final class PasskeyConfig {
         $appCode = $all['app_code'] ?? '';
         if (!is_string($appCode) || !preg_match('/^app-[a-z0-9-]+$/D', $appCode)) throw new RuntimeException('パスキー設定を確認してください。');
         return ['app_code'=>$appCode, 'rp_id'=>$host, 'origin'=>'https://' . $host];
-    }
-    public static function available(Controller $ctl): bool {
-        try { self::load($ctl); return true; } catch (Throwable $e) { return false; }
     }
 }

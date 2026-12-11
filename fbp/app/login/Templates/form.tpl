@@ -14,25 +14,8 @@
 {/if}
 
 
-
-{if $passkey_url}<div style="clear:both;padding-top:24px;">
+<div style="clear:both;padding-top:24px;">
 {include file="$base_template_dir/_passkey_login_button.tpl"}
-{include file="$base_template_dir/_passkey_consultation.tpl"}</div>{/if}
+{include file="$base_template_dir/_passkey_consultation.tpl"}</div>
 
-{capture assign="password_login_form"}
-<form id="login_form">
-	<input type="hidden" name="class" value="login">
-	<input type="hidden" name="function" value="check">
-	<div class="form-wrap form-wrap-validation has-error">
-		<p>{t key="user.login_id"}</p>
-		<input type="text" name="login_id" data-fbp_notice="既存本番互換" value="{$login_id}" autocomplete="username">
-		<p style="margin-top:10px;">{t key="login.password"}</p>
-		<input type="password" name="password" data-fbp_notice="既存本番互換" value="{$password}" autocomplete="current-password">
-		<p id="err_password" class="error">{$err_password}</p>
-	</div>	
-
-	<button class="ajax-link" data-form="login_form" style="float:right;margin-top:18px;">{t key="login.login_button"}</button>
-
-</form>
-{/capture}
 {include file="$base_template_dir/_password_login_disclosure.tpl"}

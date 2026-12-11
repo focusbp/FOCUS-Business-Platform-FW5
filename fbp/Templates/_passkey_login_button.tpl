@@ -1,8 +1,8 @@
 {include file="$base_template_dir/_passkey_diagnostics.tpl"}
 {* All authentication requests go to the application's own passkey implementation. *}
 <form id="passkey_login_form" data-endpoint="{$passkey_login.endpoint|escape}" data-csrf="{$passkey_login.csrf|escape}" data-window="{$passkey_login.window|escape}" data-cookie-path="{$passkey_login.cookie_path|escape}" style="text-align:center;">
-<button type="button" id="passkey-login" style="float:none;display:block;margin:10px auto 0;">パスキーでログインする</button>
-<p class="error" role="status" aria-live="polite" style="white-space:pre-line;text-align:left;overflow-wrap:anywhere;line-height:1.7;" hidden></p>
+<button type="button" id="passkey-login"{if $passkey_login_error|default:''} disabled{/if} style="float:none;display:block;margin:10px auto 0;">パスキーでログインする</button>
+<p class="error" role="status" aria-live="polite" style="white-space:pre-line;text-align:left;overflow-wrap:anywhere;line-height:1.7;"{if !$passkey_login_error|default:''} hidden{/if}>{$passkey_login_error|default:''|escape}</p>
 </form>
 <script>{literal}
 (()=>{'use strict';
@@ -10,6 +10,7 @@ const form=document.getElementById('passkey_login_form');
 if(!form||form.dataset.bound==='1')return;
 form.dataset.bound='1';
 const button=form.querySelector('button'),message=form.querySelector('[role=status]');
+if(button.disabled)return;
 let busy=false;
 const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const encode=b=>{let s='';for(const n of new Uint8Array(b))s+=String.fromCharCode(n);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};

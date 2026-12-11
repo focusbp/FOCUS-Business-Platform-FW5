@@ -27,16 +27,20 @@ class LoginController {
         $ctl->assign('password_login_languages', $b->passwordLanguages);
         $ctl->assign('password_login_url', $ctl->get_APP_URL('login', 'password_page'));
         if ($b->ajaxForm) $ctl->assign('passkey_start_csrf', ManagementCsrf::token($ctl->dirs->datadir));
-        $available = $b->configClass::available($ctl);
-        $ctl->assign('passkey_url', $available ? $ctl->get_APP_URL('login', 'page') : '');
-        $ctl->assign('passkey_mail_url', $available ? preg_replace('/^http:/', 'https:', $ctl->get_APP_URL('passkey', 'mail_request')) : '');
-        if ($available) {
+        // Passkeys are always enabled; invalid configuration must not select a legacy login screen.
+        $ctl->assign('passkey_url', $ctl->get_APP_URL('login', 'page'));
+        $ctl->assign('passkey_mail_url', preg_replace('/^http:/', 'https:', $ctl->get_APP_URL('passkey', 'mail_request')));
+        $ctl->assign('passkey_login_error', '');
+        $ctl->assign('passkey_login', ['app_code'=>'', 'endpoint'=>'', 'csrf'=>'', 'window'=>'', 'cookie_path'=>'']);
+        try {
             $service = $b->service();
             $ctl->assign('passkey_login', [
                 'app_code'=>$service->config['app_code'], 'endpoint'=>$ctl->get_APP_URL('passkey', 'api'),
                 'csrf'=>$service->csrf(), 'window'=>$ctl->get_windowcode(),
                 'cookie_path'=>parse_url($ctl->get_APP_URL(), PHP_URL_PATH),
             ]);
+        } catch (Throwable $e) {
+            $ctl->assign('passkey_login_error', 'ログイン設定を確認する必要があります。「パスキー設定相談」からお問い合わせください。');
         }
     }
     public function page(Controller $ctl) {
