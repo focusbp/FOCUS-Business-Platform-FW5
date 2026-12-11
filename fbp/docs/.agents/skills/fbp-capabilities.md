@@ -15,6 +15,8 @@
 
 ## 機能一覧
 
+ローカルauto-taskの台帳照合（2026-12-11）: 削除予定（2）は通常（0）と同様に既存アカウントとして扱い、削除済（1）・未知の数値は除外する。削除予定を台帳不明と誤判定して実行・リリース工程を停止しない。既存のTask変更・公開開始・本番反映の許可条件は維持。根拠: scripts/docs/auto-task-process-design.md、scripts/tests/test_auto_task_runtime.py。
+
 ローカル管理者向け月次ミドルウェア確認（2026-12-10）: 台帳のframework配布先と各appの配置ライブラリを読み取り、公式最新版・OSVを照合して日付別ログと重要通知メールへ記録。毎月1回。自動更新・全CVE検査は行わない。根拠: scripts/docs/framework-version-report.md。
 
 2026-12-10 依存ライブラリ更新（通常配布先4台・89アプリの本番配置版確認済み）: 標準読込はSmarty 5.9.1、PHPMailer 7.5.0、Parsedown 1.8.0。日付プラグイン・構造化Markdownも適合。互換性23項目・textarea21項目・メール37項目を検証。旧Smarty 4.3.1は同日撤去し89アプリで残存なしを確認。過去の検証コードは再利用前にBootstrap追従が必要。根拠: docs/dependency-security-update.md。
