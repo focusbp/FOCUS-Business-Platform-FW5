@@ -119,6 +119,7 @@ class restore {
 	function restore_confirm(Controller $ctl) {
 
 		$setting = $ctl->get_setting();
+		$ctl->assign("project_code_warning", "");
 		$saved_release_file = "restore.zip";
 
 		// Upload file to server 
@@ -133,9 +134,16 @@ class restore {
 		if ($zip->open($this->zipfile) === TRUE) {
 			// check
 			$json = $zip->getFromName('info.json');
-			$info = json_decode($json, true);
+			$info = json_decode($json === false ? "" : $json, true);
 			$zip->close();
-			if ($setting["project_release_code"] == $info["project_release_code"] && $info["type"] == "restore") {
+			if (is_array($info) && ($info["type"] ?? "") === "restore"
+				&& is_string($info["project_release_code"] ?? null) && $info["project_release_code"] !== "") {
+				if ($setting["project_release_code"] !== $info["project_release_code"]) {
+					$ctl->assign("project_code_warning", $ctl->t("restore.warning.project_code_mismatch", [
+						"backup_code" => $info["project_release_code"],
+						"current_code" => $setting["project_release_code"],
+					]));
+				}
 
 				$ctl->assign("info", $info);
 				$ctl->assign("flg", true);

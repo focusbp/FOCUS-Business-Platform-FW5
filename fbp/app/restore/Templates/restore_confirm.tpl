@@ -45,6 +45,9 @@
 </form>
 
 {if $flg}
+	{if $project_code_warning}
+		<p class="error" role="alert">{$project_code_warning}</p>
+	{/if}
 	<button class="ajax-link" data-form="restore_confirm_form" data-class="{$class}" data-function="restore_exe">{t key="restore.restore_button"}</button>
 {else}
 	<p class="error">{$message}</p>

@@ -684,6 +684,7 @@
   "restore.download_project_message": "Download Project :{code}",
   "restore.restore_project_message": "Restore Project :{code}",
   "restore.validation.invalid_restore_file": "This is not a restore file for this project.",
+  "restore.warning.project_code_mismatch": "Warning: The backup project code ({backup_code}) differs from the destination ({current_code}). Restoring will overwrite this project’s app and data. Check the contents before restoring.",
   "restore.restore_button": "Restore",
   "restore.restore_user_data": "Restore User Data",
   "restore.restore_setting": "Restore Setting",

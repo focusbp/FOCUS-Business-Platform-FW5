@@ -684,6 +684,7 @@
   "restore.download_project_message": "プロジェクトをダウンロード : {code}",
   "restore.restore_project_message": "プロジェクトを復元 : {code}",
   "restore.validation.invalid_restore_file": "このプロジェクトの復元ファイルではありません。",
+  "restore.warning.project_code_mismatch": "警告：バックアップのプロジェクトコード（{backup_code}）は復元先（{current_code}）と異なります。復元すると、このプロジェクトのアプリとデータが上書きされます。内容を確認してから復元してください。",
   "restore.restore_button": "復元",
   "restore.restore_user_data": "ユーザーデータを復元",
   "restore.restore_setting": "設定を復元",
