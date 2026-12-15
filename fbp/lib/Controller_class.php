@@ -2907,14 +2907,14 @@ class Controller_class implements Controller {
 		}
 	}
 
-	function send_mail($from, $to, $subject, $template, $attachment_files = null, $throw_on_error = false) {
+	function send_mail($from, $to, $subject, $template, $attachment_files = null, $throw_on_error = false, array $options = []) {
 		$body = $this->smarty->fetch($template);
 		$this->console_log("Template:" . $this->class . "/" . $template, "#CE5C00");
-		$this->send_mail_string($from, $to, $subject, $body, $attachment_files, $throw_on_error);
+		$this->send_mail_string($from, $to, $subject, $body, $attachment_files, $throw_on_error, $options);
 	}
 
-	function send_mail_text($to, $subject, $body, $attachment_files = null, $throw_on_error = false) {
-		$this->send_mail_string(null, $to, $subject, $body, $attachment_files, $throw_on_error);
+	function send_mail_text($to, $subject, $body, $attachment_files = null, $throw_on_error = false, array $options = []) {
+		$this->send_mail_string(null, $to, $subject, $body, $attachment_files, $throw_on_error, $options);
 	}
 
 	private function normalize_mail_attachment_file($attachment_file) {
@@ -2964,10 +2964,46 @@ class Controller_class implements Controller {
 		return $attachments;
 	}
 
+	// Keep legacy array recipients private even when also listed in cc.
+	private function mail_copy_recipients($to, array $options): array {
+		$legacyBcc = is_array($to) ? $to : [];
+		if (!isset($options['cc']) && !isset($options['bcc'])) {
+			return [[], array_values($legacyBcc)];
+		}
+
+		$seen = [];
+		$unique = static function ($addresses) use (&$seen): array {
+			$result = [];
+			foreach (is_array($addresses) ? $addresses : [$addresses] as $address) {
+				if (!is_string($address) || preg_match('/[[:cntrl:]]/', $address)
+					|| !filter_var(trim($address), FILTER_VALIDATE_EMAIL)) {
+					throw new InvalidArgumentException('Invalid mail recipient address.');
+				}
+				$address = trim($address);
+				$key = strtolower($address);
+				if (!isset($seen[$key])) {
+					$seen[$key] = true;
+					$result[] = $address;
+				}
+			}
+			return $result;
+		};
+
+		if (!is_array($to)) {
+			$unique($to);
+		} elseif (!$to) {
+			throw new InvalidArgumentException('Missing mail recipient.');
+		}
+		$bcc = array_merge($unique($legacyBcc), $unique($options['bcc'] ?? []));
+		$cc = $unique($options['cc'] ?? []);
+		return [$cc, $bcc];
+	}
+
 	function send_mail_string($from, $to, $subject, $body, $attachment_files = null, $throw_on_error = false, array $options = []) {
 
+		[$cc, $bcc] = $this->mail_copy_recipients($to, $options);
 		$this->console_log("### MAIL ###");
-		$to_log = is_array($to) ? implode(", ", array_values($to)) : (string) $to;
+		$to_log = is_array($to) ? "[BCC]" : (string) $to;
 		$this->console_log("To:" . $to_log);
 		$this->console_log("Subject:" . $subject);
 		if (empty($options["sensitive"])) $this->console_log($body);
@@ -2980,6 +3016,8 @@ class Controller_class implements Controller {
 			$name = TestMailLog::save(TestMailLog::directory($setting, $this->dirs->logdir), [
 				'from' => $from ?? ($setting['smtp_from'] ?? null),
 				'to' => $to,
+				'cc' => $cc,
+				'bcc' => $bcc,
 				'recipient_type' => is_array($to) ? 'bcc' : 'to',
 				'subject' => $subject,
 				'body' => $body,
@@ -3022,12 +3060,14 @@ class Controller_class implements Controller {
 
 		try {
 			$email->SetFrom($from);
-			if (is_array($to)) {
-				foreach ($to as $key => $value) {
-					$email->addBCC($value);
-				}
-			} else {
+			if (!is_array($to)) {
 				$email->addAddress($to);
+			}
+			foreach ($cc as $address) {
+				$email->addCC($address);
+			}
+			foreach ($bcc as $address) {
+				$email->addBCC($address);
 			}
 
 			$email->Subject = $subject;

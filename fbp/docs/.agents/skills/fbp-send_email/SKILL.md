@@ -18,6 +18,25 @@ description: Configure email_format templates and implement prepared-format emai
 3. 送信処理から `send_mail_prepared_format` を呼び出す。
 4. テストサーバーでは実送信せず、メールログで件名・本文・宛先を確認。
 
+## Cc・Bcc
+
+送信4メソッドの最終引数 `$options` で `cc` と `bcc` を指定する。各値はメールアドレス文字列またはその配列。複数の場合は配列を使う。未指定なら省略する。
+
+```php
+$ctl->send_mail_prepared_format($to, 'reservation', null, '', null, [
+    'cc' => 'office@example.com',
+    'bcc' => ['archive@example.com', 'audit@example.com'],
+    'sensitive' => true,
+    'throw_on_error' => true,
+]);
+$ctl->send_mail_text($to, $subject, $body, null, true, ['cc' => $office]);
+```
+
+- `send_mail`、`send_mail_text`、`send_mail_string` は `$throw_on_error` の次に `$options` を渡す。
+- `$to` は文字列ならTo、配列なら従来通り全件Bcc。Ccは他の受信者にも見える。非公開の宛先はBccだけに指定する。
+- コピー指定時は全宛先を検証し、不正なアドレスは送信前に `InvalidArgumentException` とする。前後の空白を除き、大文字小文字を区別せずTo、Bcc、Ccの優先順で重複を除く。
+- 非公開テストログには従来の `to` と `recipient_type` に加え、実際のコピー先を `cc` と `bcc` の配列で記録する。
+
 ## attachments
 - 添付ファイルは従来どおり保存パス文字列で指定できる。この場合、メール上の添付名は保存ファイル名（例: `upload_file_17`）になる。
 - メール上の添付ファイル名を指定したい場合は、添付指定を `["path" => "<saved_path>", "name" => "<download_name>"]` にする。複数添付ではこの配列を並べる。

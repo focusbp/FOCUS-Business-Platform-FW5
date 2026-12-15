@@ -93,23 +93,25 @@ interface ctl_media {
 	/**
 	 * Sends an email with the provided content and optional attachments.
 	 *
-	 * @param string $to The recipient's email address.
+	 * @param string|string[] $to Single To address or legacy Bcc list.
 	 * @param string $subject The subject of the email.
 	 * @param string $body The body of the email.
 	 * @param array|string|null $attachment_files File paths to attach, or attachment specs like ["path" => "...", "name" => "..."]. Optional.
+	 * @param bool $throw_on_error Report delivery failures.
+	 * @param array $options cc and bcc accept a string or list of addresses. sensitive suppresses body logging.
 	 * @return void
 	 */
-	function send_mail_text($to, $subject, $body, $attachment_files = null);
+	function send_mail_text($to, $subject, $body, $attachment_files = null, $throw_on_error = false, array $options = []);
 
 	/**
 	 * Sends an email based on a predefined format. The email content is prepared according to the specified format.
 	 *
-	 * @param string $to The recipient's email address.
+	 * @param string|string[] $to Single To address or legacy Bcc list.
 	 * @param string $format_key The key to identify the email format.
 	 * @param array|string|null $attachment_files File paths to attach, or attachment specs like ["path" => "...", "name" => "..."]. Optional.
 	 * @param string $default_subject Subject used when the format is created on first use.
 	 * @param string|null $default_template Template file used when the format is created on first use.
-	 * @param array $options sensitive suppresses body logging; throw_on_error reports delivery failures.
+	 * @param array $options cc and bcc accept a string or list of addresses. sensitive suppresses body logging; throw_on_error reports delivery failures.
 	 * @return void
 	 */
 	function send_mail_prepared_format($to, $format_key, $attachment_files = null, $default_subject = "", $default_template = null, array $options = []);
