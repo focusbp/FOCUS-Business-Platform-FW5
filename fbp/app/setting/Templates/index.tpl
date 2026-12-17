@@ -25,7 +25,6 @@
 			<div id="setting-tab-general" class="setting_tab_panel">
 				<div class="setting_tab_inner">
 					<table class="setting_detail_table">
-                        <tr><th>管理画面の認証</th><td>セッション有効時間（分）</td><td><input type="number" name="management_session_minutes" min="0" max="99999999" value="{$setting.management_session_minutes|default:0}"><div>0の場合は480分。ログイン時点からの有効時間です。</div></td></tr>
 						<tr>
 							<th>{t key="setting.project"}</th>
 							<td>{t key="setting.project_release_code"}</td>
@@ -128,7 +127,8 @@
 						</tr>
 						<tr><td>{t key="setting.note_sync_url"}</td><td><input type="url" name="note_sync_url" value="{$setting.note_sync_url|escape}"></td></tr>
 						<tr><td>{t key="setting.server_error_report_url"}</td><td><input type="url" name="server_error_report_url" value="{$setting.server_error_report_url|escape}"></td></tr>
-					</table>
+					<tr><th>管理画面の認証</th><td>セッション有効時間（分）</td><td><input type="number" name="management_session_minutes" min="0" max="99999999" value="{$setting.management_session_minutes|default:0}"><div>0の場合は480分。ログイン時点からの有効時間です。</div></td></tr>
+</table>
 				</div>
 			</div>
 
