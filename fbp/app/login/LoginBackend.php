@@ -8,7 +8,8 @@ class LoginBackend {
     public string $managedClass = 'ManagedMasterLoginService';
     public string $managedFile = __DIR__.'/ManagedMasterLoginService.php';
     public string $expiryKey = 'onetimecode_session_expires';
-    public bool $remember = true;
+    /** Legacy plugin metadata only; persistent cookie authentication is no longer supported. */
+    public bool $remember = false;
     public bool $rememberUserId = false;
     public bool $registerRemember = false;
     public bool $oauthReturn = true;

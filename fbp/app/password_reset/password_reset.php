@@ -251,6 +251,7 @@ class password_reset {
 		$identity = $this->passkey_repository->identity((int)$user['id']);
         $ctl->set_session('passkey_epoch', $identity['epoch']);
         $ctl->set_session("login", true);
+        $ctl->set_session("management_session_started", time());
 
 		foreach ($user as $key => $val) {
 			if ($key === "id") {

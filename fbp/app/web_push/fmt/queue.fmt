@@ -1,0 +1,14 @@
+id,24,N
+owner,160,T
+device_id,24,N
+dedup,64,T
+payload,4096,T
+due,24,N
+expires,24,N
+attempt,8,N
+state,16,T
+lease,24,N
+code,8,N
+updated,24,N
+clicked,24,N
+receipt,64,T

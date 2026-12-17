@@ -40,3 +40,5 @@ interface LoginProcessInterface {
 `tests/passkey/direct-login-browser.cjs` で共通・FOCUS2・Waaの署名付きブラウザーログイン、失敗と再試行、CSRF/Origin拒否を確認。検証では実利用者のデータ、鍵、メールを操作しない。
 
 本番では全18環境のuser 626件・identity 423件・鍵394件のファイル内容とuserクラス/fmtが配布前後で一致。公開34入口のフォーム・誤認証・パスキー開始/キャンセル/再試行・不正CSRF拒否・再発行画面への遷移を確認。FOCUS2系16環境で実ID/Passwordログイン、既存鍵がある13環境で配布前からのセッション継続・新規ログイン後のユーザー一覧一致を確認。未登録3環境は配布前と同じ登録案内で停止した。harvestは台帳の認証情報が一致せず実ログイン未実施。Waaは更新前から認証後にloginへ戻る状態があり、実ログイン完了は未確認。実利用者の鍵による本番署名認証、鍵の追加/削除、メール送信は実施していない。
+
+2026-12-17開発変更（本番未反映）: 共通LoginControllerはremember認証を受け付けず、永続Cookieを発行しない。backendのremember関連プロパティは旧プラグインの互換メタデータであり認証に使用しない。共通セッションの期限はシステム設定management_session_minutes（0・未設定は480分）による。

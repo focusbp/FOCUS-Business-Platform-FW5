@@ -6,10 +6,27 @@ final class PasskeySession {
     public static function authorize(Controller $ctl) {
         return PasskeyAccess::run(fn()=>self::checkSession($ctl));
     }
+    /** Absolute login lifetime; existing sessions start their transition window on first use. */
+    public static function expired(Controller $ctl): bool {
+        $setting = $ctl->get_setting();
+        $minutes = (int)($setting['management_session_minutes'] ?? 0);
+        if ($minutes <= 0) $minutes = 480;
+        $started = (int)$ctl->get_session('management_session_started');
+        if (!$started) {
+            $started = time();
+            $ctl->set_session('management_session_started', $started);
+        }
+        return time() - $started >= $minutes * 60;
+    }
     private static function checkSession(Controller $ctl) {
         if (!$ctl->get_session('login')) return null;
         if (in_array($ctl->get_session('passkey_authentication_method'), ['onetimecode','managed_master'], true)
             && (int)$ctl->get_session('onetimecode_session_expires') <= time()) {
+            PasskeyService::clearAuth($ctl);
+            $ctl->res_redirect($ctl->get_APP_URL('login','page'));
+            return false;
+        }
+        if (self::expired($ctl)) {
             PasskeyService::clearAuth($ctl);
             $ctl->res_redirect($ctl->get_APP_URL('login','page'));
             return false;

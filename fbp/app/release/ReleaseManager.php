@@ -474,6 +474,7 @@ class ReleaseManager {
 		return $path === "log/ffm" || strpos($path, "log/ffm/") === 0
 			|| $path === "data/gmo_aozora" || strpos($path, "data/gmo_aozora/") === 0
 			|| $path === "data/external_keys" || strpos($path, "data/external_keys/") === 0
+			|| $path === "data/web_push" || strpos($path, "data/web_push/") === 0
 			|| $path === "data/integration_settings" || strpos($path, "data/integration_settings/") === 0
 			|| $path === "data/project_integration" || strpos($path, "data/project_integration/") === 0;
 	}

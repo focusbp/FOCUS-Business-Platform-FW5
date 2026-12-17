@@ -18,12 +18,14 @@
 				<li><a href="#setting-tab-mcp-server">{t key="setting.tab.mcp_server"}</a></li>
 				<li><a href="#setting-tab-vimeo">{t key="setting.tab.vimeo"}</a></li>
 				<li><a href="#setting-tab-external-keys" invoke-class="external_keys" invoke-function="page">{t key="external_keys.name"}</a></li>
+				<li><a href="#setting-tab-push" invoke-class="web_push" invoke-function="page">Webプッシュ通知</a></li>
 			</ul>
 			<form id="setting_form" class="setting_form_layout" autocomplete="off">
 
 			<div id="setting-tab-general" class="setting_tab_panel">
 				<div class="setting_tab_inner">
 					<table class="setting_detail_table">
+                        <tr><th>管理画面の認証</th><td>セッション有効時間（分）</td><td><input type="number" name="management_session_minutes" min="0" max="99999999" value="{$setting.management_session_minutes|default:0}"><div>0の場合は480分。ログイン時点からの有効時間です。</div></td></tr>
 						<tr>
 							<th>{t key="setting.project"}</th>
 							<td>{t key="setting.project_release_code"}</td>
@@ -522,6 +524,7 @@
 
 			</form>
 			<div id="setting-tab-external-keys" class="setting_tab_panel"></div>
+			<div id="setting-tab-push" class="setting_tab_panel"></div>
 		</div>
 </div>
 

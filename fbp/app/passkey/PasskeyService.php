@@ -19,6 +19,11 @@ final class PasskeyService {
         if (!$this->ctl->get_session('login')) throw new RuntimeException('ログインし直してください。');
         if (in_array($this->ctl->get_session('passkey_authentication_method'), ['onetimecode','managed_master'], true)
             && (int)$this->ctl->get_session('onetimecode_session_expires') <= time()) throw new RuntimeException('ログインし直してください。');
+        require_once __DIR__.'/PasskeySession.php';
+        if (PasskeySession::expired($this->ctl)) {
+            self::clearAuth($this->ctl);
+            throw new RuntimeException('ログインし直してください。');
+        }
         $u=$this->allowedUser((int)$this->ctl->get_session('user_id'));
         $i=$this->repo->identity((int)$u['id']);
         if (!hash_equals($i['epoch'],(string)$this->ctl->get_session('passkey_epoch'))) throw new RuntimeException('ログインし直してください。');
@@ -127,7 +132,9 @@ final class PasskeyService {
     }
     public function issueTransfer(): array {
         $u=$this->currentUser();$id=(int)$u['id'];$i=$this->repo->identity($id);
-        if(!filter_var($u['email']??'',FILTER_VALIDATE_EMAIL))throw new RuntimeException('登録メールアドレスを設定してからお試しください。');
+        if (in_array($this->ctl->get_session('passkey_authentication_method'), ['onetimecode','managed_master'], true)) {
+            throw new RuntimeException('通常のログイン後に発行してください。');
+        }
         $this->repo->rate('device-issue:'.$id,5,900);
         foreach($this->repo->transfers->getall() as $old) {
             if ((int)$old['expires']<time())$this->repo->transfers->delete($old['id']);
@@ -136,7 +143,7 @@ final class PasskeyService {
         $token=self::encode(random_bytes(32));$pin=str_pad((string)random_int(0,9999),4,'0',STR_PAD_LEFT);$expires=time()+86400;
         $row=['user_id'=>$id,'token_hash'=>hash('sha256',$token),'pin_hash'=>hash_hmac('sha256',$pin,$token),'claim_hash'=>'','epoch'=>$i['epoch'],'user_handle'=>$i['user_handle'],'rp_id'=>$this->config['rp_id'],'expires'=>$expires,'attempts'=>0,'status'=>0];
         $this->repo->transfers->insert($row);
-        return ['url'=>$this->ctl->get_APP_URL('passkey','transfer').'#'.$token,'pin'=>$pin,'expires'=>$expires,'email'=>$u['email'],'label'=>$this->keyLabel($u)];
+        return ['url'=>$this->ctl->get_APP_URL('passkey','transfer').'#'.$token,'pin'=>$pin,'expires'=>$expires];
     }
     public function claimTransfer(string $token,string $pin): void {
         $error='URLまたは確認コードが無効か、有効期限が切れています。元の端末で発行し直してください。';
@@ -190,7 +197,7 @@ final class PasskeyService {
         $appcode=$ctl->get_session('appcode');
         foreach ($_SESSION as $window=>$state) {
             if (is_array($state) && (($state['appcode']??null)===$appcode || $window===$ctl->get_windowcode())) {
-                foreach (['sliced_upload_key','login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_mail_grant','passkey_password_choice','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
+                foreach (['sliced_upload_key','login','app_admin','user_id','login_id','password','passkey_epoch','passkey_confirm','passkey_registration','passkey_recovery','passkey_pending','passkey_csrf','passkey_authentication_method','passkey_device_grant','passkey_mail_grant','passkey_password_choice','management_session_started','onetimecode_session_expires','onetimecode_form','managed_master_form','_DISPLAY','__AUTO_LOAD_MAIN_AREA'] as $key) unset($_SESSION[$window][$key]);
             }
         }
         foreach (['login_id','password','remember_me','login_status'] as $name) self::cookie($name,'',time()-3600);

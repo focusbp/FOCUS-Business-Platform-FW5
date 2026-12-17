@@ -2030,6 +2030,11 @@ class Controller_class implements Controller {
 		return rtrim($temp_dir, "/\\");
 	}
 
+	function web_push(): FbpWebPush {
+		require_once __DIR__ . '/FbpWebPush.php';
+		return new FbpWebPush($this);
+	}
+
 	/** Read one app-owned API setting. Never assign the returned secret to a public template. */
 	function get_external_key(string $key): ?string {
 		require_once __DIR__ . '/ExternalKeys.php';
@@ -2484,7 +2489,7 @@ class Controller_class implements Controller {
     }
 
 	function authorize_management_access(string $class, string $function): bool {
-		if ($class === "external_keys") return $this->authorize_management_access("setting", $function);
+		if ($class === "external_keys" || $class === "web_push") return $this->authorize_management_access("setting", $function);
 		$app_guard_result = $this->authorize_with_app_management_access_guard($class, $function);
 		if ($app_guard_result !== null) {
 			return (bool) $app_guard_result;

@@ -10,8 +10,6 @@ class LoginController {
     protected $passkey_repository;
     protected LoginProcessInterface $loginProcess;
     protected LoginBackend $loginBackend;
-    protected string $remember_me_cookie_name = 'remember_me';
-    protected int $remember_me_ttl = 2592000;
 
     protected function createLoginProcess(Controller $ctl): LoginProcessInterface {
         return LoginProcessLoader::load($ctl);
@@ -45,7 +43,7 @@ class LoginController {
     }
     public function page(Controller $ctl) {
         header('Cache-Control: no-store');
-        $names = $this->loginBackend->remember ? ['password'] : ['password','login_list','remember_me','login_status'];
+        $names = ['login_id','password','login_list','remember_me','login_status'];
         foreach ($names as $name) if (isset($_COOKIE[$name])) $this->loginBackend->serviceClass::cookie($name, '', time()-3600);
         $ctl->assign('password', ''); $ctl->assign('login_list', []);
         $ctl->display('login.tpl');
@@ -65,13 +63,12 @@ class LoginController {
     }
     public function login_ok(Controller $ctl, $user, $login_id = '', $password = '', string $authentication = 'password') {
         $b = $this->loginBackend;
-        if (!in_array($authentication, ['password','passkey','remember','managed_master','onetimecode'], true)
-            || ($authentication === 'remember' && !$b->remember)
+        if (!in_array($authentication, ['password','passkey','managed_master','onetimecode'], true)
             || ($authentication === 'onetimecode' && !$b->onetimecode)) throw new RuntimeException('Unsupported authentication.');
         $codeLogin = in_array($authentication, ['managed_master','onetimecode'], true);
         if ($authentication === 'managed_master' && (!class_exists($b->managedClass, false) || !$b->managedClass::hasGrant($ctl, (int)$user['id']))) throw new RuntimeException('Managed login grant required.');
         if ($authentication === 'onetimecode' && (!class_exists('OnetimecodeService', false) || !OnetimecodeService::hasGrant($ctl, (int)$user['id']))) throw new RuntimeException('One-time login grant required.');
-        if ($b->validateHostBeforeSession && !$codeLogin && $authentication !== 'remember') {
+        if ($b->validateHostBeforeSession && !$codeLogin) {
             try { $config = $b->configClass::load($ctl); }
             catch (PasskeyHostNotAllowedException $e) {
                 $ctl->assign('login_id', $login_id); $ctl->assign('password', ''); $ctl->assign('err_password', $e->getMessage());
@@ -99,16 +96,11 @@ class LoginController {
         $ctl->set_session('passkey_epoch', $identity['epoch']);
         $ctl->set_session('passkey_authentication_method', $authentication);
         $ctl->set_session($b->expiryKey, $codeLogin ? time()+1800 : null);
-        $b->serviceClass::cookie('login_id', $ctl->encrypt($login_id), time()+$this->remember_me_ttl);
-        if ($b->remember && !$codeLogin && (int)$identity['password_login_disabled'] === 0) {
-            $b->serviceClass::cookie('login_status', 'logined', time()+$this->remember_me_ttl);
-            $this->set_remember_me_cookie($ctl, $login_id);
-        } elseif ($b->remember) {
-            foreach (['remember_me','login_status'] as $name) $b->serviceClass::cookie($name, '', time()-3600);
-        }
+        $ctl->set_session('management_session_started', time());
+        foreach (['login_id','remember_me','login_status'] as $name) $b->serviceClass::cookie($name, '', time()-3600);
         $ctl->set_session('passkey_confirm', null); $ctl->set_session('passkey_registration', null);
         if ($authentication === 'password') $b->service()->rememberRegistrationLogin($password);
-        if (!$codeLogin && ($authentication !== 'remember' || $b->registerRemember)) {
+        if (!$codeLogin) {
             $config ??= $b->configClass::load($ctl);
             $keys = array_filter($repo->active((int)$user['id'], $config['rp_id']),
                 static fn($key)=>hash_equals($identity['user_handle'], (string)$key['user_handle']));
@@ -172,15 +164,8 @@ class LoginController {
     }
     protected function show_login_form(Controller $ctl): void {
         $ctl->assign('flg_login_logo', $ctl->is_saved_file('login_logo'));
-        $id = $ctl->decrypt(is_string($_COOKIE['login_id'] ?? null) ? $_COOKIE['login_id'] : '');
-        $remember = $_COOKIE[$this->remember_me_cookie_name] ?? '';
-        if ($this->loginBackend->remember && ($_COOKIE['login_status'] ?? '') === 'logined' && is_string($remember) && $remember !== '') {
-            $rememberId = $this->decode_remember_me_cookie($ctl, $remember);
-            if ($rememberId !== '') {
-                $user = $this->find_user_by_login_id($rememberId);
-                if ($user) { $this->login_ok($ctl, $user, $rememberId, '', 'remember'); return; }
-            }
-        }
+        $id = '';
+        foreach (['login_id','remember_me','login_status'] as $name) if (isset($_COOKIE[$name])) $this->loginBackend->serviceClass::cookie($name, '', time()-3600);
         $ctl->assign('login_id', $id); $ctl->assign('password', '');
         $ctl->reload_area('#form', $ctl->fetch('form.tpl'));
     }
@@ -194,24 +179,6 @@ class LoginController {
         return count($users) === 1 ? array_values($users)[0] : null;
     }
     protected function hash_password($password) { return password_hash((string)$password, PASSWORD_DEFAULT); }
-    protected function set_remember_me_cookie(Controller $ctl, $loginId) {
-        $data = ['login_id'=>(string)$loginId, 'exp'=>time()+$this->remember_me_ttl,
-            'ua'=>hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 'epoch'=>(string)$ctl->get_session('passkey_epoch')];
-        if ($this->loginBackend->rememberUserId) $data['user_id'] = (int)$ctl->get_session('user_id');
-        $token = $ctl->encrypt(json_encode($data, JSON_UNESCAPED_SLASHES));
-        $this->loginBackend->serviceClass::cookie($this->remember_me_cookie_name, $token, $data['exp']);
-    }
-    protected function decode_remember_me_cookie(Controller $ctl, $cookie) {
-        $decoded = $ctl->decrypt((string)$cookie); if (!is_string($decoded) || $decoded === '') return '';
-        $data = json_decode($decoded, true);
-        if (!is_array($data) || (int)($data['exp'] ?? 0) <= time() || !is_string($data['login_id'] ?? null) || $data['login_id'] === ''
-            || !is_string($data['ua'] ?? null) || !hash_equals($data['ua'], hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')))) return '';
-        $user = $this->find_user_by_login_id($data['login_id']);
-        if (!$user || !$this->loginBackend->acceptsPasswordUser($user) || !$this->loginBackend->rememberUserMatches($user, $data)) return '';
-        $repo = $this->loginBackend->repository(); $identity = $repo->identity((int)$user['id']);
-        if ((int)$identity['password_login_disabled'] === 1 || !is_string($data['epoch'] ?? null) || !hash_equals($identity['epoch'], $data['epoch'])) return '';
-        return $data['login_id'];
-    }
     private function consume_mcp_oauth_return_url(Controller $ctl): string {
         $url = (string)($_SESSION['mcp_oauth_authorize_return'] ?? ''); unset($_SESSION['mcp_oauth_authorize_return']);
         $expected = $ctl->get_APP_URL('mcp_server', 'authorize');

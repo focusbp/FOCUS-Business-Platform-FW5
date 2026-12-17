@@ -40,9 +40,7 @@ class passkey {
     }
     protected function passkeyService(Controller $ctl) { return new PasskeyService($ctl); }
     protected function deliverTransfer(Controller $ctl,array $result): array {
-        require_once __DIR__.'/PasskeyRegistrationMail.php';
-        PasskeyRegistrationMail::sendTransfer($ctl,$result);
-        unset($result['pin'],$result['email'],$result['label']);return $result;
+        return ['url'=>$result['url'],'pin'=>$result['pin'],'expires'=>$result['expires']];
     }
     private function notifyRegistration(Controller $ctl,array $registration): string {
         require_once __DIR__.'/PasskeyRegistrationMail.php';
@@ -55,7 +53,7 @@ class passkey {
     function device_issue(Controller $ctl) {
         $s=new PasskeyService($ctl);$s->currentUser();
         $ctl->assign('share_url','');
-        $ctl->assign('share_url_help','確認コードを登録メールアドレスへ送信しました。');
+        $ctl->assign('share_url_help','新しい端末でこのURLを開き、下の確認コードを入力してください。');
         $ctl->assign('share_url_open_label','パスキー登録画面を開く');
         $ctl->assign('device_endpoint',$ctl->get_APP_URL('passkey','api'));
         $ctl->assign('device_csrf',$s->csrf());$ctl->assign('device_window',$ctl->get_windowcode());

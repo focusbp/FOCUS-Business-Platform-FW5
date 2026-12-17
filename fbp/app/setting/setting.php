@@ -184,6 +184,9 @@ class setting {
 	}
 
 	private function save_setting_values(Controller $ctl, array $values, bool $filter_known_fields): array {
+        if (array_key_exists('management_session_minutes', $values) && ((!is_int($values['management_session_minutes']) && !is_string($values['management_session_minutes'])) || !preg_match('/^(0|[1-9][0-9]{0,7})$/D', (string)$values['management_session_minutes']))) {
+            throw new InvalidArgumentException('セッション有効時間は0以上の整数で指定してください。');
+        }
 		require_once __DIR__.'/../../lib/gmo_aozora/Configuration.php';
 		$values = \gmo_aozora\Configuration::validate($values);
 		$values = ProjectEndpoints::validate($this->validate_receive_values($ctl, $values));
