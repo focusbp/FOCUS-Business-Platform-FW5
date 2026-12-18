@@ -7,7 +7,7 @@ trait WebPushSubscriptionAction {
         $csrf = $ctl->POST('csrf');
         unset($_POST['sub'],$_POST['csrf']);
         $push = $ctl->web_push();
-        $owner = $push->identity($ctl->get_dsp_channel() === 'admin');
+        $owner = $push->subscriptionIdentity($ctl->get_dsp_channel() === 'admin');
         $token = $ctl->get_session('push_token');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !$owner || !$token ||
             !is_string($csrf) || !hash_equals(hash_hmac('sha256', $owner, $token), $csrf)) {

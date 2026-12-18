@@ -167,19 +167,31 @@ final class FbpWebPush {
     }
     public function unregister_all(string $type, string $id): int {
         $owner = self::owner($type, $id);
+        $this->table('subscriptions');
+        // Even a page which has never subscribed must lose its binding.
+        $this->bindingVersion($owner, true);
         $n = 0;
         foreach ($this->devices() as $d) {
             if ($d['owner'] === $owner) {
-                $n += (int)$this->revoke($d['id']);
+                $n += (int)$this->disableDevice($d['id']);
             }
         }
         return $n;
     }
     public function revoke(int $id): bool {
+        return $this->disableDevice($id, true);
+    }
+    private function disableDevice(int $id, bool $admin = false): bool {
+        if ($admin) {
+            $this->table('binding_versions');
+        }
         $db = $this->table('subscriptions');
         $r = $db->get($id);
         if (!$r || !$r['enabled']) {
             return false;
+        }
+        if ($admin) {
+            $this->bindingVersion($r['owner'], true);
         }
         $r['enabled'] = 0;
         $r['subscription'] = '';
@@ -189,7 +201,7 @@ final class FbpWebPush {
     public function lookup(string $owner, string $endpoint, bool $remove = false): bool {
         foreach ($this->table('subscriptions')->getall() as $d) {
             if ($d['enabled'] && $d['owner'] === $owner && hash_equals($d['fingerprint'], hash('sha256', $endpoint))) {
-                return !$remove || $this->revoke($d['id']);
+                return !$remove || $this->disableDevice($d['id']);
             }
         }
         return false;
@@ -352,7 +364,7 @@ final class FbpWebPush {
             if ($code >= 200 && $code < 300) {
                 $this->finish($q, $r, 'accepted');
             } elseif ($code === 410 || $code === 404) {
-                $this->revoke($r['device_id']);
+                $this->disableDevice($r['device_id']);
                 $this->finish($q, $r, 'invalid');
             } elseif (($code === 0 || $code === 429 || $code >= 500) && $r['attempt'] < 4) {
                 $r['due'] = time() + [1 => 60,2 => 300,3 => 1800][$r['attempt']];
@@ -367,19 +379,56 @@ final class FbpWebPush {
     }
 
     /** Called by trusted PHP only, after the application verifies the visitor. */
+    private function bindingVersion(string $owner, bool $rotate = false): string {
+        $db = $this->table('binding_versions');
+        foreach ($db->getall() as $row) {
+            if ($row['owner'] === $owner) {
+                if ($rotate) {
+                    $row['version'] = bin2hex(random_bytes(32));
+                    $db->update($row);
+                }
+                return $row['version'];
+            }
+        }
+        if (!$rotate) {
+            return 'initial';
+        }
+        $row = ['owner' => $owner, 'version' => bin2hex(random_bytes(32))];
+        $db->insert($row);
+        return $row['version'];
+    }
+    public function subscriptionIdentity(bool $management): string {
+        // Open all stores before the final check. FFM may reorder locks on open.
+        $this->table('settings');
+        $this->table('subscriptions');
+        return $this->identity($management);
+    }
     public function bind(string $type, string $id): void {
         if ($type === 'user') {
             throw new InvalidArgumentException('Reserved owner');
         }
-        $this->ctl->set_session('push_binding', self::owner($type, $id));
+        $owner = self::owner($type, $id);
+        $version = $this->bindingVersion($owner);
+        if ($this->ctl->get_session('push_binding') !== $owner ||
+            $this->ctl->get_session('push_version') !== $version) {
+            $this->ctl->set_session('push_token', null);
+        }
+        $this->ctl->set_session('push_binding', $owner);
+        $this->ctl->set_session('push_version', $version);
     }
     public function unbind(): void {
         $this->ctl->set_session('push_binding', null);
+        $this->ctl->set_session('push_version', null);
         $this->ctl->set_session('push_token', null);
     }
     public function identity(bool $management): string {
         if (!$management) {
-            return (string)$this->ctl->get_session('push_binding');
+            $owner = (string)$this->ctl->get_session('push_binding');
+            if ($owner !== '' && $this->ctl->get_session('push_version') !== $this->bindingVersion($owner)) {
+                $this->unbind();
+                return '';
+            }
+            return $owner;
         }
         if ($this->ctl->get_dsp_channel() !== 'admin') {
             return '';

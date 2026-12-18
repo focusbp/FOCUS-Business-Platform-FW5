@@ -80,7 +80,7 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | 顧客依頼の日時指定メール配信（auto-task） | 条件付き | 単発・定期・試験とも対象アプリのPHPと本番FBP cronで実行する。事前判定から実装指示・検証計画へ引き継ぐ。開発環境は編集・cron定義準備・ログ検証用。開発サーバーのOS cron・待機処理・ローカル配信や本番SSH・手動CLIに依存しない。変更・反映・送信許可の範囲で実送信テストは本番リリース後に本番FBP cronで指定日時・宛先・件数に限定。時刻超過時の無断追送や結果不明時の自動再送は禁止。実行前は結果待ちとし、cron履歴と送信記録で成否を確認する | local-auto-task、fbp-cron、fbp-send_email |
 | ローカル作業から「私宛にメール」 | 条件付き | ユーザーの明示的な送信依頼で、important@soshiki-kaikaku.comへ送信。AIが会話に応じて件名・本文を作成し、既存sendmail.shを使用。アプリのメール送信機能とは別 | local-mail-me（Skill検証済み、送信経路は既存実装） |
 | POP／IMAP受信処理 | 条件付き | 受信実行とサーバー側削除の許可を分ける。開発パネルの受信ポート保存では1〜65535の範囲チェックを行わず、0も保存可 | fbp-receive-mail、app/setting/setting.php |
-| Webプッシュ通知・PWA | 標準対応（新規実装、テスト環境反映） | HTTPS・対応ブラウザー・利用者の許可・本人紐付けが必要。通知とPWAは別々に有効化。通常配信は定期実行を設定。端末への到達や閲覧は保証しない。配布先の対応版を確認 | [fbp-web-push](fbp-web-push/SKILL.md)、lib/FbpWebPush.php、lib/WebPushTransport.php |
+| Webプッシュ通知・PWA | 標準対応（新規実装、テスト環境反映） | HTTPS・対応ブラウザー・利用者の許可・本人紐付けが必要。管理解除で旧公開セッションの通知操作を失効。本人記憶の解除はアプリ側で併用。通知とPWAは別々に有効化。通常配信は定期実行を設定。端末への到達や閲覧は保証しない。配布先の対応版を確認 | [fbp-web-push](fbp-web-push/SKILL.md)、lib/FbpWebPush.php、lib/WebPushTransport.php |
 | 定期処理・webhook・LINE連携 | 標準対応／追加開発 | 登録設定・本人との紐付け・外部送信許可が必要。cron定義はテスト変更→リリースで反映。実行履歴はcron_runtime/logsへ分離し、固定fmtと保存先クラスを配置。定期実行タブの表示を実ブラウザーで確認（2026-12-01） | fbp-cron、fbp-webhook |
 | 公式外部API連携・API認証・MCP | 条件付き | 提供元の公式API・設定・認証・権限を確認。Square OAuth callbackもget_APP_URLで生成し、登録URLとauthorize／token交換の値を一致させる（手順・サンプル更新、Square実接続は未検証） | fbp-api-auth、fbp-mcp-server、fbp-square-oauth |
 | chatGPT()のJSON応答・AI判定 | 標準helper／追加開発 | プログラムで読む応答はJSON形式・必須項目・許可値を明示し、API状態と内容を検証して上限付き再生成。現行helperはJSON Schema指定の引数を持たず、プロンプトのみで形式保証はしない。厳密な形式制約は対応APIを使うアプリ実装等で行い、拒否・途中切れ・外部操作の重複を別途扱う | fbp-chatgpt、lib/Controller_class.php |
