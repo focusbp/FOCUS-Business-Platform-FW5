@@ -1399,6 +1399,56 @@ class fixed_file_manager implements FFM {
 		return $arr;
 	}
 
+	// IDX候補と従来走査は行配列、ブロック走査はレコードの開始位置をキーにバイト列を返す。
+	private function select_records(?array $ids, array $fields, array $names, bool $limited, ?int $number): Generator {
+		if ($ids !== null) {
+			foreach ($ids as $id) {
+				$row = $this->get_raw($id);
+				if ($row !== null) yield $row;
+			}
+			return;
+		}
+
+		$this->check_hf();
+		$size = (int) $this->header["recordsize"];
+		$header = (int) $this->header["headersize"];
+		fseek($this->hf, 0, SEEK_END);
+		$end = ftell($this->hf);
+		if ($size <= 1 || $end <= $header || ($end - $header) % $size !== 0
+			|| array_sum(array_column($this->format, "size")) + 1 !== $size
+			|| count($fields) !== count($this->format) || $this->format[0]["name"] !== "id"
+			|| array_diff($names, array_keys($fields))) {
+			$this->seek_end();
+			while (($row = $this->before_raw()) !== null) yield $row;
+			return;
+		}
+
+		// 少数取得では最初の先読みを抑える。途中終了時も before_raw と同じ位置に戻す。
+		$capacity = max(1, intdiv(524288, $size));
+		$count = $limited ? min(32, $capacity) : $capacity;
+		if ($number !== null) [$start, $length] = $fields[$names[0]];
+		$cursor = $end;
+		try {
+			while ($end > $header) {
+				$bytes = min($end - $header, $count * $size);
+				$end -= $bytes;
+				if (fseek($this->hf, $end) !== 0) throw new RuntimeException("FFM select seek failed");
+				$block = fread($this->hf, $bytes);
+				if ($block === false || strlen($block) !== $bytes) throw new RuntimeException("FFM select short read");
+				for ($pos = $bytes - $size; $pos >= 0; $pos -= $size) {
+					$cursor = $end + $pos - $size;
+					if ($block[$pos] !== " ") continue;
+					// 整数の単一等価条件だけは、不一致行をジェネレータの内側で除外する。
+					if ($number !== null && (int) substr($block, $pos + $start, $length) !== $number) continue;
+					yield $pos => $block;
+				}
+				$count = $capacity;
+			}
+		} finally {
+			fseek($this->hf, max(0, $cursor));
+		}
+	}
+
 	private function select_raw($itemname, $value, $match_patterns = true, $and_or = "AND", $sortitem = null, $sort_order = SORT_DESC, $max = null, &$is_last = null) {
 
 		// 配列以外でも受け付ける
@@ -1476,35 +1526,20 @@ class fixed_file_manager implements FFM {
 
 		$is_last = true;
 
-		// Itemtypeをセット
-		$itemtype = array();
-		foreach ($itemname as $iname) {
-			foreach ($this->format as $f) {
-				if ($f["name"] == $iname) {
-					$itemtype[$iname] = $f["type"];
-					break;
-				}
-			}
+		$fields = [];
+		$offset = 1;
+		foreach ($this->format as $f) {
+			$fields[$f["name"]] = [$offset, (int) $f["size"], $f["type"]];
+			$offset += $f["size"];
 		}
-
 		$candidate_ids = $this->indexed_candidate_ids($itemname, $value, $match_patterns, $and_or);
-		$candidate_pos = 0;
-		if ($candidate_ids === null) {
-			$this->seek_end();
-		}
-		$arr = array();
+		$arr = [];
 		$c = 0;
-
-		while (true) {
-			if ($candidate_ids === null) {
-				$d = $this->before_raw();
-				if ($d === null) break;
-			} else {
-				if ($candidate_pos >= count($candidate_ids)) break;
-				$d = $this->get_raw($candidate_ids[$candidate_pos++]);
-				if ($d === null) continue;
-			}
-
+		$limited = $sortitem == null && $max != null;
+		$number = count($itemname) === 1 && ($fields[$itemname[0]][2] ?? null) === "N"
+			&& ($match_patterns[0] ?? null) === "=" && is_int($value[0]) ? $value[0] : null;
+		foreach ($this->select_records($candidate_ids, $fields, $itemname, $limited, $number) as $pos => $record) {
+			$buffered = is_string($record);
 			if ($and_or == "AND") {
 				$flg = true;
 			} else {
@@ -1513,10 +1548,17 @@ class fixed_file_manager implements FFM {
 
 			foreach ($itemname as $key => $iname) {
 
-				if ($itemtype[$iname] == "T") {
-					// テキスト
+				[$start, $length, $type] = $fields[$iname];
+				if ($buffered) {
+					$v = substr($record, $pos + $start, $length);
+					if ($type === "N") $v = (int) $v;
+					if ($type === "F") $v = (float) $v;
+				} else {
+					$v = $record[$iname];
+				}
+				if ($type == "T") {
 					$check = false;
-					$v = trim($d[$iname]);
+					$v = trim($v);
 
 					$match_pattern = $match_patterns[$key];
 					if ($match_pattern == "=") {
@@ -1535,7 +1577,6 @@ class fixed_file_manager implements FFM {
 				} else {
 					// 数字
 					$check = false;
-					$v = $d[$iname];
 					$match_pattern = $match_patterns[$key];
 					if ($match_pattern == "=") {
 						if ($v == $value[$key]) {
@@ -1570,7 +1611,15 @@ class fixed_file_manager implements FFM {
 			}
 
 
-			if ($flg && $this->dsp_visible($d)) {
+			if (!$flg) continue;
+			if ($buffered) {
+				$id_size = (int) $this->format[0]["size"];
+				$d = ["id" => (int) substr($record, $pos + 1, $id_size)];
+				$this->readdata($d, $record, $pos + 1 + $id_size);
+			} else {
+				$d = $record;
+			}
+			if ($this->dsp_visible($d)) {
 				$arr[] = $d;
 				$c++;
 				if ($sortitem == null) {
@@ -1731,14 +1780,17 @@ class fixed_file_manager implements FFM {
 	}
 
 	// ID以外のデータを読み込む
-	private function readdata(&$arr) {
+	private function readdata(&$arr, ?string $block = null, int $offset = 0) {
 		foreach ($this->format as $f) {
 			//データを読み込む
 			if ($f["name"] != "id") {
 				if ((int) $f["size"] === 0 && $this->allow_zero_length_read_for_change_format) {
 					$arr[$f["name"]] = "";
-				} else {
+				} else if ($block === null) {
 					$arr[$f["name"]] = fread($this->hf, $f["size"]);
+				} else {
+					$arr[$f["name"]] = substr($block, $offset, $f["size"]);
+					$offset += $f["size"];
 				}
 				//形式を変換
 				if ($f["type"] == "N") {

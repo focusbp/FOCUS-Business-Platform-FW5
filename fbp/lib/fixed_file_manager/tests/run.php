@@ -324,8 +324,11 @@ try {
 	if (!is_string($baseline_source) || $baseline_source === "") {
 		echo "SKIP baseline differential test (Git source unavailable)\n";
 	} else {
-		file_put_contents($baseline_file, $baseline_source);
-		copy(dirname(__DIR__, 3) . "/interface/FFM.php", $baseline_dir . "/FFM.php");
+		// 現行のFFMには旧実装にないメソッドがあるため、同じ版のインターフェースを使う。
+		$interface_command = "git -C " . escapeshellarg($repo) . " show " . escapeshellarg(FFM_BASELINE_COMMIT . ":fbp/interface/FFM.php") . " 2>/dev/null";
+		$baseline_interface = shell_exec($interface_command);
+		ffm_test_assert(is_string($baseline_interface) && $baseline_interface !== "", "baseline interface unavailable");
+		file_put_contents($baseline_dir . "/FFM.php", $baseline_interface);
 		$baseline_source = str_replace("dirname(__FILE__) . '/../../interface/FFM.php'", "__DIR__ . '/FFM.php'", $baseline_source);
 		file_put_contents($baseline_file, $baseline_source);
 		$scenario = __DIR__ . "/differential_scenario.php";
