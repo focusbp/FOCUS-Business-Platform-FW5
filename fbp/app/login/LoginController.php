@@ -2,6 +2,7 @@
 require_once __DIR__.'/DefaultLoginProcess.php';
 require_once __DIR__.'/PasswordLoginPage.php';
 require_once __DIR__.'/../../lib/ManagementCsrf.php';
+require_once __DIR__.'/../../lib/ManagementSessionLifetime.php';
 
 /** Shared login flow. Thin application entry classes retain template and guard routing. */
 class LoginController {
@@ -95,7 +96,8 @@ class LoginController {
         $ctl->set_session('app_admin', (int)$user['type'] === 0);
         $ctl->set_session('passkey_epoch', $identity['epoch']);
         $ctl->set_session('passkey_authentication_method', $authentication);
-        $ctl->set_session($b->expiryKey, $codeLogin ? time()+1800 : null);
+        $sessionSeconds = $authentication === 'managed_master' ? ManagementSessionLifetime::seconds($ctl) : 1800;
+        $ctl->set_session($b->expiryKey, $codeLogin ? time()+$sessionSeconds : null);
         $ctl->set_session('management_session_started', time());
         foreach (['login_id','remember_me','login_status'] as $name) $b->serviceClass::cookie($name, '', time()-3600);
         $ctl->set_session('passkey_confirm', null); $ctl->set_session('passkey_registration', null);

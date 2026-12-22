@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/PasskeyService.php';
 require_once __DIR__.'/PasskeyAccess.php';
+require_once __DIR__.'/../../lib/ManagementSessionLifetime.php';
 /** Additional revocation check; null preserves all framework authorization rules. */
 final class PasskeySession {
     public static function authorize(Controller $ctl) {
@@ -8,15 +9,13 @@ final class PasskeySession {
     }
     /** Absolute login lifetime; existing sessions start their transition window on first use. */
     public static function expired(Controller $ctl): bool {
-        $setting = $ctl->get_setting();
-        $minutes = (int)($setting['management_session_minutes'] ?? 0);
-        if ($minutes <= 0) $minutes = 480;
+        $seconds = ManagementSessionLifetime::seconds($ctl);
         $started = (int)$ctl->get_session('management_session_started');
         if (!$started) {
             $started = time();
             $ctl->set_session('management_session_started', $started);
         }
-        return time() - $started >= $minutes * 60;
+        return time() - $started >= $seconds;
     }
     private static function checkSession(Controller $ctl) {
         if (!$ctl->get_session('login')) return null;

@@ -2,7 +2,7 @@
 require_once __DIR__.'/OnetimecodeService.php';
 require_once __DIR__.'/../../lib/ManagedLogin.php';
 final class ManagedMasterLoginService {
-    const TTL=60;const SESSION_TTL=1800;
+    const TTL=60;const SESSION_TTL=28800;
     private static ?array $grant=null;
     private $tickets;private PasskeyRepository $repo;private array $cfg;
     /** Deployment explicitly opts access-only guards into this delegation route. */
