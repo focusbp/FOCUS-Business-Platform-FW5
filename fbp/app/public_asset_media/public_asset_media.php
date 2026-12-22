@@ -10,6 +10,8 @@ class public_asset_media {
 	}
 
 	function view(Controller $ctl) {
+		// This endpoint writes the complete image or 404 response, never appcon JSON.
+		$ctl->stop_res = true;
 		$key = trim((string) ($ctl->GET("key") ?? ""));
 		$id = (int) ($ctl->GET("id") ?? 0);
 		$row = null;
