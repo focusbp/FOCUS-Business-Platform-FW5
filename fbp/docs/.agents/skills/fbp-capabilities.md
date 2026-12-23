@@ -73,7 +73,7 @@ DSP ServerErrorのアプリ誤拒否は、読み取り専用の事前調査で�
 | 動画そのものの解析・要約・情報抽出 | 非対応 | 添付・URLの動画を解析する完成物依頼。動画という単語だけで他の依頼を拒否しない | 運用方針（Task #5005） |
 | 動画音声の文字起こし | 非対応 | MP4等の指定時間までの文字起こしも含む。音声単独の対応可否は別途確認 | 運用方針（Task #5005） |
 | 動画ファイルの生成・制作 | 非対応 | 動画完成物の生成依頼。静止画像の制作を含めない | 運用方針（Task #5005） |
-| 静止画像の生成・編集・合成 | 条件付き | auto-taskの制作ツールとアプリのAPI実装を区別。image-effects／image-composeともAI補完可。指定範囲だけを合成し範囲外を保持、隠れた形状は推定生成として目視確認する。既存ツールで作れる画像は進める。PHP 8.5厳格設定での共通画像APIは非推奨curl_close除去版をテスト検証済み、本番未反映（2026-12-23） | imagegen、local-image-compose、local-image-effects、local-auto-task、docs/history.md |
+| 静止画像の生成・編集・合成 | 条件付き | auto-taskの制作ツールとアプリのAPI実装を区別。image-effects／image-composeともAI補完可。指定範囲だけを合成し範囲外を保持、隠れた形状は推定生成として目視確認する。既存ツールで作れる画像は進める。PHP 8.5厳格設定での共通画像APIは非推奨curl_close除去版をテスト検証し、通常4配布先へ本番反映済み（2026-12-23）。個別アプリの実API生成成功は別途確認する | imagegen、local-image-compose、local-image-effects、local-auto-task、docs/history.md |
 | 新規画像処理スクリプトの作成・改修 | 開発者対応 | 既存ツールの引数・マスク・設定JSON指定は開発に含めない | local-auto-task |
 | 旧公開URLの転送・404 | 標準対応 | システム設定で公開ホストと旧パスCSVを指定。RewriteRouterがGET/HEADを301転送し、未登録パスは既存404ハンドラーへ渡す。rewrite/settingsは本番リリース対象で本番直接更新を禁止。通常の設定保存では未変更の実効転送設定とCRLF/LFだけの差を変更扱いにせず、実変更の拒否を維持する（2026-11-25、設定保存29項目・定義保護101拒否操作で検証）。公開トップは新規作成時public_pages/page。カスタム404はページ要求に限定し、素材要求による管理メニュー初期表示の上書きを防止（2026-12-01、30項目と実ブラウザーで確認）。Webサーバーが直接配信する静的ファイルは対象外 | fbp-public-pages、docs/rewrite-router.md |
 | 公開ページ・公開フォーム・埋込み | 追加開発 | 本人性・閲覧権限・URL設計を確認。管理画面の認証迂回を作らない。公開アセット管理はadminチャネル、素材配信はpublicチャネルに分離（2026-12-01、18項目と実ブラウザーで確認）。手書きの改行表示は[Smartyでのテキスト表示](smarty-text-display.md)に従い、通常のescapeとnofilterを併用しない | fbp-public-pages、fbp-embed_app |
