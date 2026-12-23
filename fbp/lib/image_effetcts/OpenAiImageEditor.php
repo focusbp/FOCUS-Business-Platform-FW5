@@ -43,7 +43,7 @@ final class OpenAiImageEditor
             if (curl_exec($curl) === false) throw new \RuntimeException('OpenAI image API transport failed (cURL ' . curl_errno($curl) . '); no automatic retry.');
             return self::decodeResponse((int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body);
         } finally {
-            curl_close($curl);
+            unset($curl);
         }
     }
 
