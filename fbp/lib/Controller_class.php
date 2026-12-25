@@ -5762,7 +5762,7 @@ class Controller_class implements Controller {
 		$list_cron = $this->db("cron","cron")->getall();
 		foreach($list_cron as $a){				
 			// 未設定は除外して登録する
-			if(!(empty($a["min"]) && empty($a["hour"]) && empty($a["day"]) && empty($a["month"] && empty($a["weekday"])))){
+			if(!(empty($a["min"]) && empty($a["hour"]) && empty($a["day"]) && empty($a["month"]) && empty($a["weekday"]))){
 				$id_enc = $this->encrypt($a["id"]);
 				$url = $this->get_APP_URL("cron","exec",["id"=>$id_enc]);
 				$command = "curl -s '" . $url . "'";
